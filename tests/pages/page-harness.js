@@ -5,7 +5,7 @@ function createWxStub(initialStorage) {
       store.set(key, initialStorage[key]);
     });
   }
-  const calls = { navigateTo: [] };
+  const calls = { navigateTo: [], navigateBack: [] };
   return {
     store,
     calls,
@@ -20,6 +20,9 @@ function createWxStub(initialStorage) {
     },
     navigateTo(options) {
       calls.navigateTo.push(options);
+    },
+    navigateBack(options) {
+      calls.navigateBack.push(options);
     },
   };
 }

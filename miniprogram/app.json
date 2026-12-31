@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/list/index",
+    "pages/add/index",
     "pages/detail/index"
   ],
   "window": {

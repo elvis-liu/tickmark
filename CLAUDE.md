@@ -5,7 +5,8 @@
 ## 项目现状
 
 - 已完成 P0 工程脚手架：原生微信小程序（`miniprogram/`，CommonJS）、`miniprogram/domain/record.js` 领域逻辑、`miniprogram/storage/records-repo.js` 存储仓储、`tests/` 单测与 lint/test/build 脚本。
-- 已完成 P1：`pages/list/index` 真实列表页与 `pages/detail/index` 详情页；其余页面按 `docs/designs/2026.12/tickmark-mvp.md` 分阶段落地（P2 新增页、P3 删除）。
+- 已完成 P1：`pages/list/index` 真实列表页与 `pages/detail/index` 详情页。
+- 已完成 P2：`pages/add/index` 新增记录页（表单、默认/可修改测量时间、字段校验错误内联展示、保存后返回列表），`app.json` 已注册路由；其余交互按 `docs/designs/2026.12/tickmark-mvp.md` 分阶段落地（P3 删除）。
 
 ## 语言与文档约定
 

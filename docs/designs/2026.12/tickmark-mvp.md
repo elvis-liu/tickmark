@@ -2,7 +2,7 @@
 
 > 上游场景：[tickmark 产品定位与首批场景](../../scenarios/tickmark-product-positioning.md)（O-002）
 > 日期：2026-12-31
-> 状态：**P0 + P1 已落地（2026-12-31）；P2+ 待实施**（§8 待审核决策已于 2026-12-31 全部确认）
+> 状态：**P0 + P1 + P2 已落地（2026-12-31）；P3 待实施**（§8 待审核决策已于 2026-12-31 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -137,6 +137,12 @@
 > - 详情页对 `id` 缺失或记录不存在的分支展示「记录不存在」提示（原设计未定义该分支）。
 > - 列表页「记录血压 / 新增记录」入口已接 `wx.navigateTo('/pages/add/index')`，新增页及 `app.json` 中的该路由由 P2 落地；P1 期间点击该入口会因目标页未注册而失败（M1 此时仅验证空状态与入口可见）。
 
+> **P2 实施注记**：
+> - 新增页控制器（`onLoad` 默认测量时间、日期 + 时间合并、字段错误映射、保存成功 `wx.navigateBack()`）通过 Node stub `Page` / `wx` 单测覆盖（`tests/pages/add.test.js`）；WXML 渲染与视觉交互仍由 §6.3 手动验收 M2、M3、M4 覆盖。
+> - 日期 + 时间按数值构造本地时间（`new Date(year, month - 1, day, hour, minute)`）合并为 `measuredAt`，避免字符串解析的时区歧义；任一项为空时合并为 `NaN`，经校验层返回 `INVALID_MEASURED_AT` 并在时间 picker 下方展示（原设计仅说明校验返回该错误码，未定义页面展示位置）。
+> - 同一字段可能命中多条校验错误（如舒张压越界且不小于收缩压），页面按 `field` 聚合后将文案以「；」拼接，在该字段下方一次展示。
+> - 备注 `textarea` 的 `maxlength` 绑定 `domain/record.js::NOTE_MAX_LENGTH`（页面 data `noteMaxLength`），与校验层共用同一上限常量。
+
 ### 5.6 模块结构与工程形态
 
 ```
@@ -148,7 +154,7 @@ miniprogram/
 │   └── records-repo.js    # createRecordsRepo(storage) + wx 存储适配器
 └── pages/
     ├── list/index.{js,json,wxml,wxss}    # 列表页（P1 落地）
-    ├── add/index.{js,json,wxml,wxss}     # P2 落地
+    ├── add/index.{js,json,wxml,wxss}     # 新增页（P2 落地）
     └── detail/index.{js,json,wxml,wxss}  # 详情页（P1 展示，P3 增加删除）
 tests/
 ├── domain/record.test.js
@@ -156,6 +162,7 @@ tests/
 └── pages/
     ├── page-harness.js                   # Page / wx stub 测试工具
     ├── list.test.js
+    ├── add.test.js                       # 新增页控制器（P2）
     └── detail.test.js
 scripts/
 ├── check-project.js       # npm run build：校验 app.json 页面存在、JSON 合法、关键文件齐全
@@ -214,7 +221,7 @@ eslint.config.js           # ESLint 配置（小程序 + Node 环境）
   - 持久化：用同一内存存储实例新建仓储后读回内容与顺序一致；
   - 容错：空存储返回 `[]`、损坏 JSON / 形状不符返回 `[]` 且不抛错。
   - 不标慢用例；全部毫秒级。
-- `tests/pages/list.test.js` / `tests/pages/detail.test.js`（约 10 例）：stub 全局 `Page` / `wx` 后加载页面模块，覆盖列表 `onShow` 刷新与倒序摘要、空状态标记、点击跳转参数、详情字段与备注显隐、记录不存在分支。
+- `tests/pages/list.test.js` / `tests/pages/detail.test.js` / `tests/pages/add.test.js`（约 21 例）：stub 全局 `Page` / `wx` 后加载页面模块，覆盖列表 `onShow` 刷新与倒序摘要、空状态标记、点击跳转参数、详情字段与备注显隐、记录不存在分支，以及新增页默认测量时间、修改时间、四类校验错误的字段内联展示、保存成功跳转（`wx.navigateBack`）。
 
 WXML 渲染与视觉交互不纳入自动化（无 `miniprogram-automator` 工具链），由 §6.3 手动验收覆盖。
 
@@ -250,9 +257,9 @@ WXML 渲染与视觉交互不纳入自动化（无 `miniprogram-automator` 工�
     - [x] Resolve §8.5（存储格式与损坏容错）— 已决策：版本化对象 + 回落空列表（2026-12-31）。
     - [x] Resolve §8.6（P0 与 O-001 工具链归属）— 已决策：P0 一并交付并关闭 O-001（2026-12-31）。
 - [x] **P1** ✅ (deps: P0) — 列表页与详情页：替换占位列表页为真实列表（空状态 AC-1、倒序展示 AC-9、点击进详情 AC-10），新增详情页展示字段与可选备注（AC-8 展示侧）。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M1、M5、M6。（**2026-12-31 完成**）
-- [ ] **P2** (deps: P1) — 新增记录页：表单、默认测量时间与可修改、四类校验错误内联展示、保存并回列表。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M2、M3、M4。
+- [x] **P2** ✅ (deps: P1) — 新增记录页：表单、默认测量时间与可修改、四类校验错误内联展示、保存并回列表。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M2、M3、M4。（**2026-12-31 完成**）
   - Mandatory checklist:
-    - [ ] 落地 `pages/add/index` 并在 `miniprogram/app.json` 注册路由，使列表页「记录血压 / 新增记录」入口跳转可用（P1 已接线）。
+    - [x] 落地 `pages/add/index` 并在 `miniprogram/app.json` 注册路由，使列表页「记录血压 / 新增记录」入口跳转可用（P1 已接线）— 已于 `miniprogram/pages/add/index.{js,json,wxml,wxss}` 落地并在 `miniprogram/app.json` 注册，`tests/pages/add.test.js` 覆盖。
 - [ ] **P3** (deps: P2) — 详情页删除：删除按钮 + `wx.showModal` 二次确认、确认后移除并刷新列表；真机持久化与离线验收。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M7、M8、M9、M10。
   - Mandatory checklist:
     - [x] Resolve §8.7（删除入口位置）— 已决策：详情页删除按钮（2026-12-31）。

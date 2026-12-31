@@ -1,0 +1,67 @@
+<view class="page">
+  <view class="form-card">
+    <view class="form-item">
+      <text class="form-label">收缩压（mmHg）</text>
+      <input
+        class="form-input"
+        type="number"
+        data-field="systolic"
+        value="{{systolic}}"
+        placeholder="如 120"
+        bindinput="onInputField"
+      />
+      <text wx:if="{{errors.systolic}}" class="form-error">{{errors.systolic}}</text>
+    </view>
+    <view class="form-item">
+      <text class="form-label">舒张压（mmHg）</text>
+      <input
+        class="form-input"
+        type="number"
+        data-field="diastolic"
+        value="{{diastolic}}"
+        placeholder="如 80"
+        bindinput="onInputField"
+      />
+      <text wx:if="{{errors.diastolic}}" class="form-error">{{errors.diastolic}}</text>
+    </view>
+    <view class="form-item">
+      <text class="form-label">心率（次/分）</text>
+      <input
+        class="form-input"
+        type="number"
+        data-field="heartRate"
+        value="{{heartRate}}"
+        placeholder="如 72"
+        bindinput="onInputField"
+      />
+      <text wx:if="{{errors.heartRate}}" class="form-error">{{errors.heartRate}}</text>
+    </view>
+    <view class="form-item">
+      <text class="form-label">测量时间</text>
+      <view class="picker-row">
+        <picker class="picker" mode="date" value="{{measuredDate}}" bindchange="onDateChange">
+          <view class="picker-value">{{measuredDate}}</view>
+        </picker>
+        <picker class="picker" mode="time" value="{{measuredTime}}" bindchange="onTimeChange">
+          <view class="picker-value">{{measuredTime}}</view>
+        </picker>
+      </view>
+      <text wx:if="{{errors.measuredAt}}" class="form-error">{{errors.measuredAt}}</text>
+    </view>
+    <view class="form-item">
+      <text class="form-label">备注（可选）</text>
+      <textarea
+        class="form-textarea"
+        maxlength="{{noteMaxLength}}"
+        data-field="note"
+        value="{{note}}"
+        placeholder="选填，最多 200 个字符"
+        bindinput="onInputField"
+      ></textarea>
+      <text wx:if="{{errors.note}}" class="form-error">{{errors.note}}</text>
+    </view>
+  </view>
+  <view class="bottom-bar">
+    <button class="primary-button" type="primary" bindtap="onSubmit">保存</button>
+  </view>
+</view>
