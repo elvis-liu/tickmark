@@ -1,0 +1,66 @@
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-phase-implement/。
+# 替换面:skill 引用为套件自带 `tickmark/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `tickmark` 替换面。
+default_persona: Coder
+
+steps:
+  implement:
+    kind: agent
+    type: skill
+    skill: {name: "tickmark/cortana-phase-implement"}
+    prompt: |-
+      {{ $.input.brief }}
+      按设计文档落地下一个未实施 phase（实现 + 测试 + 回写设计文档），不要建 PR、
+      不要提交。完成后调 submit_result 提交 summary（改动摘要）。
+      向用户提问（AskUserQuestion）时若有倾向选项，请把该选项 label 以
+      「* 」开头标注（前缀原样保留）——链执行策略的自动采纳依赖此标记。
+    result:
+      mode: structured
+      schema:
+        properties:
+          summary: {type: string}
+        required: [summary]
+    outputs:
+      summary: $.output.payload.summary
+    transitions: [{to: land}]
+
+  land:
+    kind: agent
+    type: skill
+    skill: {name: "chain-commit"}
+    prompt: |-
+      请把本站未提交的变更提交到当前 checkout 的链分支并 push（不建 PR；
+      分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions:
+      - {to: recommend, when: "$.input.next_actions != null"}
+      - {to: __end__}
+
+  recommend:
+    kind: agent
+    type: query
+    agent_session: {inherit_context: $.step.implement.session}
+    prompt: |-
+      本站工作已完成。请根据刚才的落地进展——设计文档是否还有未实施的
+      phase、是否还有待转守护的 BDD spec 面——从注入的下一站选项
+      （$.input.next_actions；选项集由链定义决定）中按记录状态择优选择，
+      并以 next_action 提交所选站的 key：
+      {{ $.input.next_actions }}
+    result:
+      mode: structured
+      schema:
+        properties:
+          next_action: {type: string}
+        required: [next_action]
+    outputs:
+      next_action: $.output.payload.next_action
+    transitions: [{to: __end__}]

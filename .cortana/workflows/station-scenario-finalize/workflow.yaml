@@ -1,0 +1,127 @@
+# 【套件模板·出生源】站点 workflow——取材:.cortana/workflows/station-scenario-finalize/。
+# 替换面:skill 引用为套件自带 `tickmark/cortana-<skill>` 或裸名平台
+# preset 件;manifest 的 `project_namespace` 走 `tickmark` 替换面。
+# 宿主专属命令（verify_command / workspace_command）为宿主自持占位字面量:
+# 宿主在自己的落位实例（.cortana/workflows/station-scenario-finalize/workflow.yaml）
+# 里替换为实际命令；未替换时执行 fail-loud。
+default_persona: Coder
+
+steps:
+  produce:
+    kind: agent
+    type: skill
+    skill: {name: "tickmark/cortana-scenario-finalize"}
+    prompt: |-
+      请以以下任务描述为对象完成本站产出（scenario / 设计文档路径见任务描述）：
+      {{ $.input.brief }}
+      核验全落地、同步 <architecture_dir>/architecture.md、承诺型遗留项引流回 <pool_dir>/；
+      完成后调 submit_result 提交 doc_content（收尾报告全文：架构文档变更、
+      引流清单、origins 条目状态流转）。
+      向用户提问（AskUserQuestion）时若有倾向选项，请把该选项 label 以
+      「* 」开头标注（前缀原样保留）——链执行策略的自动采纳依赖此标记。
+    result:
+      mode: structured
+      schema:
+        properties:
+          doc_content: {type: string}
+        required: [doc_content]
+    outputs:
+      doc_content: $.output.payload.doc_content
+    transitions: [{to: land-commit}]
+
+  land-commit:
+    kind: agent
+    type: skill
+    skill: {name: "chain-commit"}
+    prompt: |-
+      请把本站（链尾收尾站）未提交的变更提交到当前 checkout 的链分支并
+      push（不建 PR；分支名以 git branch --show-current 为准）。任务背景如下：
+      {{ $.input.brief }}
+      完成后调 submit_result 提交 commit_sha（提交哈希）。
+    result:
+      mode: structured
+      schema:
+        properties:
+          commit_sha: {type: string}
+        required: [commit_sha]
+    outputs:
+      commit_sha: $.output.payload.commit_sha
+    transitions: [{to: land_open}]
+
+  land_open:
+    kind: agent
+    type: skill
+    skill: {name: "tickmark/cortana-prit"}
+    prompt: |-
+      链尾建 PR（只建不合入）。任务描述（链分支以当前检出分支为准）：
+      {{ $.input.brief }}
+      步骤：
+      1. git fetch origin；若宿主的目标/默认分支（origin/<base>，从宿主声明的目标分支或
+         git symbolic-ref refs/remotes/origin/HEAD 解析）领先链分支（git log
+         <链分支>..origin/<base> 非空），先在链分支上 git merge origin/<base>
+         解决冲突，解完 git push —— 把链期积攒的冲突收在链尾、落在建 PR 前。
+      2. 走 prit 的「为既有 unmerged commits 建 PR」路径：此时工作区已干净、链分支
+         已含全链 commits，直接 push 并建 PR；PR title + body 概括整链（scenario
+         文档链接、各站 commit 列表、test plan 汇总）。
+      3. 不跑全量门禁、不合入：门禁由平台在收口步骤（land-gate）执行并裁决，合入
+         由确定性合入步骤（merge-verdict）完成。不要合并变更请求、不要删除分支、
+         不要收口 worktree。
+      4. 链内 commits（changelog / origins 状态行 / 设计文档注记）已记录的用户决策
+         视为已确认，不要就同一事项重复询问用户。
+      PR 建成后即可调 submit_result 提交 change_request_url（PR 链接）——门禁与合并终局
+      由平台跟踪判定，不需要在回合内等待 CI / 合并完成，也不要对结局做任何断言。
+    result:
+      mode: structured
+      schema:
+        properties:
+          change_request_url: {type: string}
+        required: [change_request_url]
+    outputs:
+      change_request_url: $.output.payload.change_request_url
+    transitions: [{to: land-gate}]
+
+  land-gate:
+    kind: execute
+    type: merge.verdict.collect
+    input:
+      change_request_url: $.step.land_open.change_request_url
+    requires: [merge_verification]
+    verify_merge: true
+    verify_gate_mode: auto
+    verdict_sources: [checks]
+    verify_command: "host-declared gate.full command — see .cortana/environment.yaml; replace with the host command before running the chain"
+    verify_timeout_seconds: 3600
+    verdict_retry_limit: 3
+    transitions: [{to: __end__}]
+
+  merge-verdict:
+    kind: execute
+    type: workspace.command.run
+    workspace_command: "host-declared merge command — provided by the host execution surface; replace with the host command before running the chain"
+    requires: [merge_verification]
+    timeout_seconds: 2400
+    merge_verdict: true
+    transitions: [{to: land-gate}]
+
+  repair-verdict:
+    kind: agent
+    type: skill
+    skill: {name: "tickmark/cortana-chain-verdict-repair"}
+    prompt: |-
+      按平台注入的裁决事实修复当前变更请求：事实在本轮 prompt 的
+      「## Verdict facts (platform-injected)」段（含 change_request_url / number /
+      local_verification），不要在链分支上盲猜失败原因；在链分支上修复、push，
+      然后调 submit_result 提交 summary（一句话说明修了什么、或为何无法修复）。
+      只复现指名的失败并验证受影响子集（失败测试模块 / 宿主声明的增量门禁
+      gate.incremental，见 .cortana/environment.yaml），不要自行运行完整
+      gate.full 门禁——push 后由 land-gate 在新 head 上权威重跑；合并冲突 /
+      基线漂移修复无需跑门禁。
+      不要建 PR、不要合入。
+    result:
+      mode: structured
+      schema:
+        properties:
+          summary: {type: string}
+        required: [summary]
+    repair_verdict: true
+    transitions: [{to: land-gate}]
