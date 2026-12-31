@@ -1,12 +1,11 @@
 # tickmark
 
-tickmark 是一个处于**初始脚手架阶段**的仓库：目前仅包含项目文档骨架、开源许可与开发环境忽略配置，尚未加入业务源码、包管理清单、构建脚本或测试。
+tickmark 是一款面向非技术个人用户的微信小程序血压记录工具：零账号、零联网，数据仅保存在本机。
 
 ## 当前状态
 
-- 仓库初始化于 2026 年（`Initial commit`）。
-- 尚无 `package.json` 等包配置，也无可执行的构建 / 测试入口。
-- `.gitignore` 采用通用的 Node.js 忽略模板，暗示项目计划使用 Node.js 生态工具链，但这一点尚未落实为实际配置。
+- 已完成 P0 工程脚手架：原生微信小程序骨架、领域与存储内核、单测与门禁脚本。
+- 页面交互仍在按设计文档 [docs/designs/2026.12/tickmark-mvp.md](docs/designs/2026.12/tickmark-mvp.md) 分阶段落地中。
 
 ## 目录结构
 
@@ -16,13 +15,28 @@ tickmark 是一个处于**初始脚手架阶段**的仓库：目前仅包含项�
 ├── LICENSE                   # MIT 许可证
 ├── .gitignore                # Node.js 通用忽略规则
 ├── CLAUDE.md                 # 协作与开发约定
+├── package.json              # lint / test / build 脚本与 ESLint 开发依赖
+├── eslint.config.js          # ESLint 配置
+├── project.config.json       # 小程序工程配置（miniprogramRoot: miniprogram/）
+├── miniprogram/
+│   ├── app.js / app.json / app.wxss / sitemap.json
+│   ├── domain/record.js      # 校验 / 记录构造 / 排序 / 格式化
+│   ├── storage/records-repo.js # 本地存储仓储
+│   └── pages/list/           # 列表页（当前为占位页）
+├── tests/
+│   ├── domain/record.test.js
+│   └── storage/records-repo.test.js
+├── scripts/
+│   ├── check-project.js      # npm run build 的静态结构校验
+│   ├── gate-full.sh          # 契约检查 + lint + test + build
+│   └── gate-incremental.sh   # 当前与 gate-full 等价
 ├── docs/
 │   ├── architecture/
 │   │   └── architecture.md   # 架构与目录说明
 │   ├── adr/                  # 架构决策记录（暂无文档）
-│   ├── designs/              # 设计文档（暂无文档）
+│   ├── designs/              # 设计文档
 │   ├── research/             # 调研文档（暂无文档）
-│   ├── scenarios/            # 场景文档（暂无文档）
+│   ├── scenarios/            # 场景文档
 │   └── origins/              # 待办来源队列
 │       ├── ideas.md          # 探索性想法
 │       ├── issues.md         # 已知缺陷与问题
@@ -36,13 +50,12 @@ tickmark 是一个处于**初始脚手架阶段**的仓库：目前仅包含项�
 
 ## 构建与测试
 
-当前仓库**没有**构建与测试入口：
+首次使用先安装开发依赖：`npm install`。
 
-- 不存在 `package.json`、`Makefile`、`pyproject.toml` 等构建配置；
-- 不存在 `src/`、`test/` 等源码或测试目录；
-- 无可运行的 lint / typecheck / test 命令。
-
-待引入具体工具链后，请在此处补充实际命令。在加入代码前，不应在文档中虚构这些命令。
+- `npm run lint` — ESLint 检查（`eslint .`）
+- `npm run test` — Node 内置测试运行器（`node --test`，零测试依赖）
+- `npm run build` — 静态结构校验（`node scripts/check-project.js`）
+- `sh scripts/gate-incremental.sh` / `sh scripts/gate-full.sh` — 门禁：契约检查 + lint + test + build
 
 ## 文档
 

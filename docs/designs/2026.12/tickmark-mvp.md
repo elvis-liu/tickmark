@@ -2,7 +2,7 @@
 
 > 上游场景：[tickmark 产品定位与首批场景](../../scenarios/tickmark-product-positioning.md)（O-002）
 > 日期：2026-12-31
-> 状态：已定稿（§8 待审核决策已于 2026-12-31 全部确认）
+> 状态：**P0 已落地（2026-12-31）；P1+ 待实施**（§8 待审核决策已于 2026-12-31 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -90,17 +90,23 @@
 - 多条规则可同时触发时返回全部字段错误，页面按字段内联提示；只要有任一错误，不调用保存。
 - 错误文案集中在 `domain/record.js` 的 `ERROR_MESSAGES` 常量，页面不硬编码文案。
 - 表单输入保持字符串，直到校验通过再由 `createRecord` 转为 number，避免非法值进入存储。
+- `code` 取值为 `REQUIRED` / `NOT_POSITIVE_INTEGER` / `OUT_OF_RANGE` / `DIASTOLIC_NOT_LESS_THAN_SYSTOLIC` / `NOTE_TOO_LONG` / `INVALID_MEASURED_AT`；备注长度按去除首尾空白后的字符数计算；`measuredAt` 在非空且无法转为有限数值时报告 `INVALID_MEASURED_AT`。
+
+> **P0 实施注记**：新增了设计未列明的 `measuredAt` 合法性校验（`INVALID_MEASURED_AT`）与固定错误码集合；舒张压与收缩压的比较在两者均为可解析正整数时即执行（即使其中一项同时触发范围错误），以便一次提交暴露全部表单问题。
 
 ### 5.3 本地持久化
 
 - 存储键：`tickmark:records:v1`，值形状 `{version: 1, records: Record[]}`，通过 `wx.getStorageSync` / `wx.setStorageSync` 读写（同步 API，单机小数据量足够且实现最简单）。
 - 仓储接口（`miniprogram/storage/records-repo.js`）：
-  - `createRecordsRepo(storage)`——`storage` 为 `{get(key), set(key, value)}` 适配器；小程序端注入基于 `wx.*StorageSync` 的实现，测试注入内存 `Map` 实现。
+  - `createRecordsRepo(storage)`——`storage` 为 `{get(key), set(key, value)}` 适配器；小程序端注入基于 `wx.*StorageSync` 的实现（`createWxStorageAdapter()`），测试注入内存 `Map` 实现。
   - `list()` → 按 §5.4 排序后的记录数组
   - `getById(id)` → 记录或 `null`
-  - `add(input)` → 校验通过后生成记录、追加写入、返回新记录；校验失败返回错误结果不写入
-  - `remove(id)` → 按 id 删除并写回（不存在时幂等返回）
-- 读取容错：存储值缺失、JSON 解析失败或形状不符时按空列表处理（不崩溃、不污染已有键），并在 `console.warn` 输出原因；无网络、无账号即可工作（AC-14）。
+  - `add(input)` → 校验通过后生成记录、追加写入、返回 `{ok: true, record}`；校验失败返回 `{ok: false, errors}` 不写入
+  - `remove(id)` → 按 id 删除并写回，返回是否删除的布尔值（不存在时幂等返回 `false`）
+- 读取容错：存储值缺失、JSON 解析失败或形状不符时按空列表处理（不崩溃、不污染已有键），并在 `console.warn` 输出原因；存储 `get` 抛错同样回落到空列表；无网络、无账号即可工作（AC-14）。
+- `createRecord(input, options)` 支持可选 `{now, id}`（`now` 用于 `createdAt` 与缺省 `measuredAt`，`id` 用于测试注入）；缺省时 `createdAt = Date.now()`，`measuredAt` 未提供时取 `now`，`id` 为 `${createdAt.toString(36)}-${递增序号.toString(36)}`。
+
+> **P0 实施注记**：`add` 与 `remove` 的返回形态按页面调用需要明确为 `{ok, record/errors}` 与布尔值（原设计仅写「返回新记录 / 幂等返回」）；读取层额外兼容以 JSON 字符串形式存放的存储值并捕获 `storage.get` 异常，便于测试与异常存储介质。
 - 每次 `add` / `remove` 都以整对象 `set` 写回，保证内存与存储一致；重开小程序后从同一键读回，内容与排序不变（AC-13）。
 
 ### 5.4 时间与排序口径
@@ -136,9 +142,9 @@ miniprogram/
 ├── storage/
 │   └── records-repo.js    # createRecordsRepo(storage) + wx 存储适配器
 └── pages/
-    ├── list/index.{js,json,wxml,wxss}
-    ├── add/index.{js,json,wxml,wxss}
-    └── detail/index.{js,json,wxml,wxss}
+    ├── list/index.{js,json,wxml,wxss}    # P0 占位，P1 替换为真实列表
+    ├── add/index.{js,json,wxml,wxss}     # P2 落地
+    └── detail/index.{js,json,wxml,wxss}  # P1 落地（P3 增加删除）
 tests/
 ├── domain/record.test.js
 └── storage/records-repo.test.js
@@ -151,10 +157,12 @@ package.json               # scripts: lint / test / build
 eslint.config.js           # ESLint 配置（小程序 + Node 环境）
 ```
 
-- 依赖策略：运行时不依赖任何 npm 包（小程序代码不打包 node_modules）；`devDependencies` 仅 ESLint 及其最小配置，测试用 Node 内置 `node:test` + `node:assert`。
+- 依赖策略：运行时不依赖任何 npm 包（小程序代码不打包 node_modules）；`devDependencies` 仅 ESLint 及其最小配置（`eslint`、`@eslint/js`），测试用 Node 内置 `node:test` + `node:assert`。
 - `npm run build`：原生小程序没有编译步骤，脚本校验 `miniprogram/app.json` 中声明的每个页面四件套存在、JSON 可解析、`project.config.json` 指向正确 → 作为静态完整性门禁。
 - P0 同时把 `scripts/gate-full.sh` 从「仅契约检查」演进为「契约检查 + lint + test + build」，符合该脚本头部注释的既定演进说明。
 - `CLAUDE.md` 与 `README.md` 中「无构建/测试入口」的现状描述在 P0 同步更新为实际命令。
+
+> **P0 实施注记**：`npm run test` 落为 `node --test`（自动发现 `tests/` 下 `*.test.js`），而非设计稿 §6.2 所写的 `node --test tests/`——当前 Node 25 下把目录作为测试入口会按模块加载报错；新增 `eslint.config.js` 分别声明小程序全局（`wx` / `App` / `Page`）与 Node 全局，`project.config.json` 使用 `appid: "touristappid"`、`libVersion: "3.0.0"`。
 
 ### 5.7 横切约束核对
 
@@ -183,7 +191,7 @@ eslint.config.js           # ESLint 配置（小程序 + Node 环境）
 
 ### 6.2 自动化测试
 
-宿主声明 `test: npm run test`，本次落为 `node --test tests/`（Node 内置运行器，零依赖）。测试文件与用例规划：
+宿主声明 `test: npm run test`，本次落为 `node --test`（Node 内置运行器，零依赖，自动发现 `tests/` 下 `*.test.js`）。测试文件与用例规划：
 
 - `tests/domain/record.test.js`（约 30 例）：
   - 校验矩阵：三项必填分别缺失（3）；非正整数分别覆盖小数、0、负数、非数字文本（≥8，含每字段代表值）；范围下界 -1 / 上界 +1 分别越界（6）与端点合法值（6）；舒张压等于 / 大于收缩压（3）；合法组合通过（含 120/80/72，AC-2 输入）。
@@ -223,7 +231,7 @@ eslint.config.js           # ESLint 配置（小程序 + Node 环境）
 
 阶段按序落地，每个阶段一个 PR，独立可合并。完成一个阶段将 `- [ ]` 改为 `- [x]` 并追加完成标记。
 
-- [ ] **P0** — 工程脚手架 + 领域/存储内核 + 单测与门禁（含补齐 `package.json`、`npm run lint/test/build`、`scripts/check-project.js`、`miniprogram/` 基础工程与 `domain/record.js`、`storage/records-repo.js`、`tests/`、更新 `scripts/gate-full.sh` 与 `README.md`/`CLAUDE.md` 命令说明；`app.json` 声明 `pages/list/index` 并放置最小占位页）。Validation: `npm run lint`、`npm run test`、`npm run build`、`sh scripts/gate-incremental.sh` 全部通过。
+- [x] **P0** ✅ — 工程脚手架 + 领域/存储内核 + 单测与门禁（含补齐 `package.json`、`npm run lint/test/build`、`scripts/check-project.js`、`miniprogram/` 基础工程与 `domain/record.js`、`storage/records-repo.js`、`tests/`、更新 `scripts/gate-full.sh` 与 `README.md`/`CLAUDE.md` 命令说明；`app.json` 声明 `pages/list/index` 并放置最小占位页）。Validation: `npm run lint`、`npm run test`、`npm run build`、`sh scripts/gate-incremental.sh` 全部通过。（**2026-12-31 完成**）
   - Mandatory checklist:
     - [x] Resolve §8.1（校验端点是否包含）— 已决策：包含端点（2026-12-31）。
     - [x] Resolve §8.2（备注长度上限）— 已决策：200 字符上限（2026-12-31）。

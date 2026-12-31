@@ -4,8 +4,8 @@
 
 ## 项目现状
 
-- 当前处于初始脚手架阶段：仅包含文档骨架、`LICENSE`、`.gitignore` 与 `.cortana/` 契约配置，尚无源码、包配置、构建与测试脚本。
-- 在引入真实代码与工具链之前，不要假设或编造任何目录、脚本、命令的存在。
+- 已完成 P0 工程脚手架：原生微信小程序（`miniprogram/`，CommonJS）、`miniprogram/domain/record.js` 领域逻辑、`miniprogram/storage/records-repo.js` 存储仓储、`tests/` 单测与 lint/test/build 脚本。
+- 页面按 `docs/designs/2026.12/tickmark-mvp.md` 分阶段落地：当前 `pages/list/index` 为占位页。
 
 ## 语言与文档约定
 
@@ -44,8 +44,11 @@
 
 ## 开发与验证
 
-- 目前仓库没有任何自动化检查或测试命令。引入工具链后，应在此处补充实际的 lint / typecheck / test 命令，并遵循“先跑窄范围测试，再跑受影响范围”的验证方式。
-- 当前提交前可用 `git status`、`git diff` 自查变更范围，确保不包含无关改动。
+- 首次使用先安装开发依赖：`npm install`（运行时不依赖任何 npm 包，`devDependencies` 仅 ESLint）。
+- 可用命令：`npm run lint`（ESLint）、`npm run test`（`node --test`）、`npm run build`（`node scripts/check-project.js` 静态结构校验）。
+- 门禁：`sh scripts/gate-incremental.sh`（增量，当前与全量等价）、`sh scripts/gate-full.sh`（契约检查 + lint + test + build）。
+- 验证遵循「先跑窄范围测试，再跑受影响范围」：开发时先跑对应测试文件（如 `node --test tests/domain/record.test.js`），收尾再跑完整门禁。
+- 提交前用 `git status`、`git diff` 自查变更范围，确保不包含无关改动。
 
 ## 变更纪律
 
