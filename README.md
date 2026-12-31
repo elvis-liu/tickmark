@@ -5,7 +5,8 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 ## 当前状态
 
 - 已完成 P0 工程脚手架：原生微信小程序骨架、领域与存储内核、单测与门禁脚本。
-- 页面交互仍在按设计文档 [docs/designs/2026.12/tickmark-mvp.md](docs/designs/2026.12/tickmark-mvp.md) 分阶段落地中。
+- 已完成 P1：列表页（空状态、倒序展示、跳转详情）与详情页（字段与可选备注展示）。
+- 其余页面交互（新增页、详情页删除）仍在按设计文档 [docs/designs/2026.12/tickmark-mvp.md](docs/designs/2026.12/tickmark-mvp.md) 分阶段落地中。
 
 ## 目录结构
 
@@ -22,10 +23,13 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   ├── domain/record.js      # 校验 / 记录构造 / 排序 / 格式化
 │   ├── storage/records-repo.js # 本地存储仓储
-│   └── pages/list/           # 列表页（当前为占位页）
+│   └── pages/
+│       ├── list/             # 列表页
+│       └── detail/           # 详情页
 ├── tests/
 │   ├── domain/record.test.js
-│   └── storage/records-repo.test.js
+│   ├── storage/records-repo.test.js
+│   └── pages/                # 页面控制器测试（stub Page / wx）
 ├── scripts/
 │   ├── check-project.js      # npm run build 的静态结构校验
 │   ├── gate-full.sh          # 契约检查 + lint + test + build

@@ -1,6 +1,6 @@
 # 架构说明
 
-本文档描述 tickmark 仓库的当前结构与文档组织方式。产品定位、场景与设计见 `docs/scenarios/` 与 `docs/designs/`。当前已完成 P0 工程脚手架：原生微信小程序骨架、领域与存储内核、单测与门禁。
+本文档描述 tickmark 仓库的当前结构与文档组织方式。产品定位、场景与设计见 `docs/scenarios/` 与 `docs/designs/`。当前已完成 P0 工程脚手架（原生微信小程序骨架、领域与存储内核、单测与门禁）与 P1 页面（列表页与详情页）。
 
 ## 当前结构
 
@@ -17,10 +17,13 @@
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   ├── domain/record.js      # validateRecord / createRecord / sortRecords / formatMeasuredAt / 常量
 │   ├── storage/records-repo.js # createRecordsRepo(storage) + wx 存储适配器
-│   └── pages/list/           # 列表页（当前为占位页）
+│   └── pages/
+│       ├── list/             # 列表页
+│       └── detail/           # 详情页
 ├── tests/
 │   ├── domain/record.test.js
-│   └── storage/records-repo.test.js
+│   ├── storage/records-repo.test.js
+│   └── pages/                # 页面控制器测试（stub Page / wx）
 ├── scripts/
 │   ├── check-project.js      # npm run build：静态结构校验
 │   ├── gate-full.sh          # 契约检查 + lint + test + build
@@ -61,11 +64,12 @@
 | `app.js` / `app.json` / `app.wxss` / `sitemap.json` | 小程序入口、页面路由与全局样式 |
 | `domain/record.js` | 纯函数领域逻辑：校验、记录构造、排序、时间格式化；不依赖 `wx.*` |
 | `storage/records-repo.js` | 本地存储仓储；存储适配器可注入，`wx` 适配器在真机 / 开发者工具使用 |
-| `pages/list/` | 列表页（P0 占位，P1 替换为真实列表） |
+| `pages/list/` | 列表页：空状态与新增入口、按测量时间倒序的列表、点击进入详情 |
+| `pages/detail/` | 详情页：展示记录字段与可选备注（删除由 P3 增加） |
 
 ### `tests/` 自动化测试
 
-使用 Node 内置 `node --test`，零测试依赖：`tests/domain/record.test.js` 覆盖校验、规范化、排序与格式化；`tests/storage/records-repo.test.js` 覆盖增删查、持久化与损坏容错。
+使用 Node 内置 `node --test`，零测试依赖：`tests/domain/record.test.js` 覆盖校验、规范化、排序与格式化；`tests/storage/records-repo.test.js` 覆盖增删查、持久化与损坏容错；`tests/pages/` 通过 stub 全局 `Page` / `wx` 覆盖列表页与详情页的页面控制器逻辑。
 
 ### `scripts/` 门禁与校验
 
@@ -110,4 +114,4 @@
 
 - 领域层 `miniprogram/domain/record.js` 为纯函数，可脱离小程序运行时在 Node 下单测。
 - 存储层 `miniprogram/storage/records-repo.js` 通过注入的 `{get, set}` 适配器读写单个版本化键 `tickmark:records:v1`，值为 `{version: 1, records}`；数据仅在本机，无网络与账号依赖。
-- 页面层 `miniprogram/pages/*` 负责交互与展示，按设计文档分阶段落地（当前仅占位列表页）。
+- 页面层 `miniprogram/pages/*` 负责交互与展示，按设计文档分阶段落地（当前已落地列表页与详情页展示，新增页与删除待实施）。

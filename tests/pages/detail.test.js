@@ -1,0 +1,102 @@
+const path = require('path');
+const { test, describe, after } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { STORAGE_KEY, STORAGE_VERSION } = require('../../miniprogram/storage/records-repo.js');
+const { formatMeasuredAt } = require('../../miniprogram/domain/record.js');
+const {
+  createWxStub,
+  loadPage,
+  createPageInstance,
+  resetGlobals,
+} = require('./page-harness.js');
+
+const DETAIL_PAGE = path.resolve(__dirname, '../../miniprogram/pages/detail/index.js');
+
+function makeRecord(overrides) {
+  return {
+    id: 'rec-1',
+    systolic: 120,
+    diastolic: 80,
+    heartRate: 72,
+    measuredAt: new Date(2026, 11, 31, 9, 30).getTime(),
+    note: '',
+    createdAt: 1,
+    ...overrides,
+  };
+}
+
+function storageWith(records) {
+  return {
+    [STORAGE_KEY]: { version: STORAGE_VERSION, records },
+  };
+}
+
+function openDetailPage(wxStub) {
+  const config = loadPage(DETAIL_PAGE, wxStub);
+  return createPageInstance(config);
+}
+
+after(() => {
+  resetGlobals();
+});
+
+describe('详情页', () => {
+  test('按 id 展示记录的四项字段与测量时间', () => {
+    const measuredAt = new Date(2026, 11, 31, 9, 30).getTime();
+    const record = makeRecord({
+      id: 'rec-1',
+      systolic: 120,
+      diastolic: 80,
+      heartRate: 72,
+      measuredAt,
+    });
+    const wxStub = createWxStub(storageWith([record]));
+    const page = openDetailPage(wxStub);
+
+    page.onLoad({ id: encodeURIComponent('rec-1') });
+
+    assert.equal(page.data.found, true);
+    assert.equal(page.data.record.systolic, 120);
+    assert.equal(page.data.record.diastolic, 80);
+    assert.equal(page.data.record.heartRate, 72);
+    assert.equal(page.data.record.measuredAtText, formatMeasuredAt(measuredAt));
+  });
+
+  test('有备注时展示备注内容', () => {
+    const wxStub = createWxStub(storageWith([
+      makeRecord({ id: 'rec-1', note: '晨起测量' }),
+    ]));
+    const page = openDetailPage(wxStub);
+
+    page.onLoad({ id: 'rec-1' });
+
+    assert.equal(page.data.record.hasNote, true);
+    assert.equal(page.data.record.note, '晨起测量');
+  });
+
+  test('备注为空时不展示备注区块', () => {
+    const wxStub = createWxStub(storageWith([
+      makeRecord({ id: 'rec-1', note: '' }),
+    ]));
+    const page = openDetailPage(wxStub);
+
+    page.onLoad({ id: 'rec-1' });
+
+    assert.equal(page.data.record.hasNote, false);
+    assert.equal(page.data.record.note, '');
+  });
+
+  test('id 缺失或记录不存在时展示不存在状态', () => {
+    const wxStub = createWxStub(storageWith([makeRecord({ id: 'rec-1' })]));
+    const missingIdPage = openDetailPage(wxStub);
+    missingIdPage.onLoad({});
+    assert.equal(missingIdPage.data.found, false);
+    assert.equal(missingIdPage.data.record, null);
+
+    const unknownIdPage = openDetailPage(wxStub);
+    unknownIdPage.onLoad({ id: 'not-exist' });
+    assert.equal(unknownIdPage.data.found, false);
+    assert.equal(unknownIdPage.data.record, null);
+  });
+});

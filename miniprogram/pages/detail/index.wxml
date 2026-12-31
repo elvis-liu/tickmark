@@ -1,0 +1,27 @@
+<view class="page">
+  <view wx:if="{{!found}}" class="not-found">
+    <text>记录不存在</text>
+  </view>
+  <view wx:else class="detail-card">
+    <view class="detail-row">
+      <text class="detail-label">收缩压</text>
+      <text class="detail-value">{{record.systolic}} mmHg</text>
+    </view>
+    <view class="detail-row">
+      <text class="detail-label">舒张压</text>
+      <text class="detail-value">{{record.diastolic}} mmHg</text>
+    </view>
+    <view class="detail-row">
+      <text class="detail-label">心率</text>
+      <text class="detail-value">{{record.heartRate}} 次/分</text>
+    </view>
+    <view class="detail-row">
+      <text class="detail-label">测量时间</text>
+      <text class="detail-value">{{record.measuredAtText}}</text>
+    </view>
+    <view wx:if="{{record.hasNote}}" class="detail-note">
+      <text class="detail-label">备注</text>
+      <text class="detail-note-text">{{record.note}}</text>
+    </view>
+  </view>
+</view>
