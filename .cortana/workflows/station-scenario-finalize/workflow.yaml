@@ -89,7 +89,7 @@ steps:
     verify_merge: true
     verify_gate_mode: auto
     verdict_sources: [checks]
-    verify_command: "host-declared gate.full command — see .cortana/environment.yaml; replace with the host command before running the chain"
+    verify_command: "sh scripts/gate-full.sh"
     verify_timeout_seconds: 3600
     verdict_retry_limit: 3
     transitions: [{to: __end__}]
@@ -97,7 +97,7 @@ steps:
   merge-verdict:
     kind: execute
     type: workspace.command.run
-    workspace_command: "host-declared merge command — provided by the host execution surface; replace with the host command before running the chain"
+    workspace_command: "python3 tools/pr_merge.py"
     requires: [merge_verification]
     timeout_seconds: 2400
     merge_verdict: true

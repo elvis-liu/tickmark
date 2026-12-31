@@ -6,5 +6,5 @@ build: npm run build
 test: npm run test
 lint: npm run lint
 gate:
-  incremental: npm run gate:incremental
-  full: npm run gate:full
+  incremental: sh scripts/gate-incremental.sh
+  full: sh scripts/gate-full.sh
