@@ -1,0 +1,119 @@
+# 【套件模板·出生源】轻量设计链——无上游 scenario 的小到中型改动 / 重构 / 需要
+# 设计文档的 bugfix（design → implement(自环) → review(必经,含 direct_fix) →
+# refine(可选) → finalize）。共享站点复用 dev-workflow 的 5 个站点 workflow 模板
+# （design / implement / review / refine / finalize），不复制副本。
+# 替换面:每站 task.workflow 的 `tickmark/station-*` 前缀 → 宿主项目命名空间
+# (占位值保持引号,替换后仍为合法 YAML);`{{ chain.topic }}` 与 `{{ chain.origin_id }}`
+# 为开链运行占位,安装时保留。
+# 站 key 英文标识符;标题 / label / 描述中文。站 = Task;推进由人驱动。
+head: design
+# 宿主适用声明(chain-open-host-language-variant-guard §5.6):无 BDD 站,适用宿主
+# 语言等同 suite.yaml::applies.languages。
+applies:
+  languages: [python, typescript, wechat-miniprogram]
+stations:
+  design:
+    # 链首站同规则声明 head 双模板:title 占位符仅 chain.topic;description 另允许
+    # 可选 chain.origin_id(来源 origins 条目 ID,非 origins 开链渲染空串),开链
+    # 请求只填 chain_topic;渲染后 description 经 station-feature-design 的
+    # input.task_fields(description → brief)流入 head 站初始 context。
+    # 无上游 scenario 时按 feature-design skill 的 mid-chain 入口工作;主题来自
+    # origins 池时按 ID 直接读取该条目 Summary,无 ID 才按标题反查。
+    task:
+      title: 功能设计 - {{ chain.topic }}
+      description: |-
+        完成主题「{{ chain.topic }}」的轻量设计（无上游 scenario 的 mid-chain 入口），
+        产出设计文档（含分阶段实施计划）。
+        来源 origins 条目: {{ chain.origin_id }}
+        若该行给出 ID（非空），直接 python3 -m agent_runner.mechanisms.origins show <id>
+        读取 Summary 作为背景；为空则按标题反查池条目（python3 -m
+        agent_runner.mechanisms.origins list）。
+      type: design
+      workflow: "tickmark/station-feature-design"
+    outputs:
+      design_doc: "$.context.doc_path"
+    next: [implement]
+
+  implement:
+    # 多后继站启用推荐:注入后继选项,推荐 = 推荐 step 产出($.context.next_action,
+    # workflow 的 recommend 步物化)。
+    task:
+      title: 分阶段落地 - {{ chain.topic }}
+      description: |-
+        按设计文档落地下一个未实施 phase（若给出改进设计文档，优先按其 phase 落地）。
+        design 文档: {{ design.design_doc! }};改进设计文档: {{ refine.refine_doc }}
+      type: develop
+      workflow: "tickmark/station-phase-implement"
+    inject_next_actions: true
+    recommendation: $.context.next_action
+    next:
+      - {to: implement, label: "落地下一 phase"}
+      - {to: review, label: "全部落地 → 复盘本设计（必经）"}
+
+  # 复盘站(必经):对设计文档做落地后双面 review,产出 review 记录;人评后由站内
+  # direct_fix 步落地 Direct fix 桶直修项。轻量链无 test 站,后继只有 refine /
+  # finalize 两条边。
+  review:
+    task:
+      title: 设计复盘 - {{ chain.topic }}
+      description: |-
+        对设计文档做落地后双面 review（设计承诺 vs 实现 + 实现质量与运行效果），产出 review 记录；
+        人评后落地记录 Direct fix 桶内直修项。design 文档: {{ design.design_doc! }}
+      type: design
+      workflow: "tickmark/station-design-review"
+    inject_next_actions: true
+    recommendation: $.context.next_action
+    outputs:
+      review_doc: "$.context.doc_path"
+    next:
+      - {to: refine, label: "有 gap → 产改进设计"}
+      - {to: finalize, label: "无 gap / 本轮不修 → 收尾"}
+
+  # 改进设计站:把 review 记录的 gap 清单闭合为分 phase 的改进设计文档;
+  # 单后继 implement,故无 recommend 步。
+  refine:
+    task:
+      title: 改进设计 - {{ chain.topic }}
+      description: |-
+        按 review 记录的 gap 清单产出改进设计文档（分 phase）。
+        原设计文档: {{ design.design_doc! }};review 记录: {{ review.review_doc! }}
+      type: design
+      workflow: "tickmark/station-refine-design"
+    outputs:
+      refine_doc: "$.context.doc_path"
+    next: [implement]
+
+  # 收尾站:复用 station-scenario-finalize 的 lite path(单设计文档,无 scenario)
+  # 与链尾收口(land_open → land-gate ↔ merge-verdict / repair-verdict)。
+  finalize:
+    task:
+      title: 收尾 - {{ chain.topic }}
+      description: |-
+        核验设计全落地 + 同步 <architecture_dir>/architecture.md + 承诺型遗留引流回 <pool_dir>/
+        （轻量路径：无上游 scenario 的设计文档）。设计文档: {{ design.design_doc! }}
+        来源 origins 条目: {{ chain.origin_id }}
+      type: design
+      workflow: "tickmark/station-scenario-finalize"
+
+# 执行策略:声明三档供开链时选择或设默认。全自动另含 merge: auto——判定门
+# 通过后由平台派发 merge-verdict 确定性合入;其余档缺省 manual = 建出后等人工
+# review + 人工合入。human_answers 只列本链实际存在的站(design / review / refine
+# 的 review 步),不引用不存在的 analyze / specify / test。
+policies:
+  全自动:
+    advance: auto
+    auto_start: true
+    agent_decisions: adopt
+    permission_asks: grant
+    questions: adopt
+    end_chat: auto
+    merge: auto
+    human_answers:
+      - {station: design, step: review, choice: approve}
+      - {station: review, step: review, choice: approve}
+      - {station: refine, step: review, choice: approve}
+  手动决策:
+    advance: auto
+    auto_start: true
+    permission_asks: grant
+  全手动: {}
