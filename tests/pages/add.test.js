@@ -208,6 +208,24 @@ describe('新增页', () => {
     assert.equal(wxStub.calls.navigateBack.length, 0);
   });
 
+  test('存储写入失败时提示保存失败、保留输入且不返回', () => {
+    const wxStub = createWxStub();
+    wxStub.setStorageSync = () => {
+      throw new Error('quota exceeded');
+    };
+    const page = openAddPage(wxStub);
+    page.onLoad();
+
+    fillForm(page, { systolic: '120', diastolic: '80', heartRate: '72' });
+    page.onSubmit();
+
+    assert.equal(wxStub.calls.navigateBack.length, 0);
+    assert.equal(wxStub.calls.showToast.length, 1);
+    assert.equal(wxStub.calls.showToast[0].title, ERROR_MESSAGES.STORAGE_WRITE_FAILED);
+    assert.equal(page.data.systolic, '120');
+    assert.deepEqual(page.data.errors, {});
+  });
+
   test('修正错误后再次提交成功并清空错误提示', () => {
     const wxStub = createWxStub();
     const page = openAddPage(wxStub);

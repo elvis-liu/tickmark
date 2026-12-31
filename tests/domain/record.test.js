@@ -166,6 +166,16 @@ describe('validateRecord', () => {
     assert.equal(longResult.errors[0].code, 'NOTE_TOO_LONG');
   });
 
+  test('备注长度按字符数计算：200 个 emoji 通过、201 个拒绝', () => {
+    const okNote = '😀'.repeat(NOTE_MAX_LENGTH);
+    const okResult = validateRecord(baseInput({ note: okNote }));
+    assert.equal(okResult.ok, true);
+
+    const longResult = validateRecord(baseInput({ note: `${okNote}😀` }));
+    assert.equal(longResult.ok, false);
+    assert.equal(longResult.errors[0].code, 'NOTE_TOO_LONG');
+  });
+
   test('备注为空白时不产生错误', () => {
     const result = validateRecord(baseInput({ note: '   ' }));
     assert.equal(result.ok, true);

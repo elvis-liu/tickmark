@@ -1,5 +1,6 @@
 # tickmark 血压记录小程序 MVP 设计
 
+> **Reviewed**: 2026-12-31 — see [tickmark-mvp-review.md](tickmark-mvp-review.md) (design + implementation review pass; do not re-review).
 > 上游场景：[tickmark 产品定位与首批场景](../../scenarios/tickmark-product-positioning.md)（O-002）
 > 日期：2026-12-31
 > 状态：**P0–P3 已落地（2026-12-31）**（§8 待审核决策已于 2026-12-31 全部确认）

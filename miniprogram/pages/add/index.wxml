@@ -55,7 +55,7 @@
         maxlength="{{noteMaxLength}}"
         data-field="note"
         value="{{note}}"
-        placeholder="选填，最多 200 个字符"
+        placeholder="选填，最多 {{noteMaxLength}} 个字符"
         bindinput="onInputField"
       ></textarea>
       <text wx:if="{{errors.note}}" class="form-error">{{errors.note}}</text>

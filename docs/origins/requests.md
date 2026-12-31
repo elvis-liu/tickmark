@@ -10,7 +10,7 @@
 
 ### 搭建 Node.js 项目工具链与基础验证入口
 - ID: O-001
-- Status: open
+- Status: closed（由 docs/designs/2026.12/tickmark-mvp.md P0 覆盖并交付：package.json、lint/test/build 与门禁脚本）
 - Source: 仓库现状（README.md / CLAUDE.md：初始脚手架阶段，无 package.json 与 lint/typecheck/test 入口）
 - Summary: 仓库已有 .gitignore 的 Node.js 模板却尚无包配置与可执行脚本，需要引入 package.json 及 lint、typecheck、test 命令，并在 README / CLAUDE.md 同步实际用法。
 
@@ -22,6 +22,6 @@
 
 ### 实现首个可运行的最小功能切片
 - ID: O-003
-- Status: open
+- Status: closed（由 docs/designs/2026.12/tickmark-mvp.md P0–P3 实现并验证）
 - Source: 仓库现状（docs/architecture/architecture.md：尚无 src/ 等源码目录及任何业务代码）
 - Summary: 在工具链与首批设计文档就绪后，实现 tickmark 的首个最小可运行功能并配套测试，使仓库从纯文档脚手架进入可验证的代码阶段。

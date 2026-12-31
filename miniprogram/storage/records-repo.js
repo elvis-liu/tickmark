@@ -1,4 +1,5 @@
 const {
+  ERROR_MESSAGES,
   validateRecord,
   createRecord,
   sortRecords,
@@ -6,6 +7,26 @@ const {
 
 const STORAGE_KEY = 'tickmark:records:v1';
 const STORAGE_VERSION = 1;
+
+const NUMERIC_RECORD_FIELDS = [
+  'systolic',
+  'diastolic',
+  'heartRate',
+  'measuredAt',
+  'createdAt',
+];
+
+function isValidRecord(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return false;
+  }
+  if (typeof record.id !== 'string' || typeof record.note !== 'string') {
+    return false;
+  }
+  return NUMERIC_RECORD_FIELDS.every(
+    (field) => typeof record[field] === 'number' && Number.isFinite(record[field]),
+  );
+}
 
 function createRecordsRepo(storage) {
   function readRecords() {
@@ -41,14 +62,26 @@ function createRecordsRepo(storage) {
       return [];
     }
 
-    return parsed.records;
+    const records = parsed.records.filter((record) => isValidRecord(record));
+    if (records.length !== parsed.records.length) {
+      console.warn(
+        `[records-repo] dropped ${parsed.records.length - records.length} malformed record(s) in ${STORAGE_KEY}`,
+      );
+    }
+    return records;
   }
 
   function writeRecords(records) {
-    storage.set(STORAGE_KEY, {
-      version: STORAGE_VERSION,
-      records,
-    });
+    try {
+      storage.set(STORAGE_KEY, {
+        version: STORAGE_VERSION,
+        records,
+      });
+      return true;
+    } catch (err) {
+      console.warn(`[records-repo] failed to write ${STORAGE_KEY}:`, err);
+      return false;
+    }
   }
 
   return {
@@ -67,21 +100,31 @@ function createRecordsRepo(storage) {
         return { ok: false, errors: validation.errors };
       }
       const record = createRecord(input);
-      const records = readRecords();
+      const records = [...readRecords()];
       records.push(record);
-      writeRecords(records);
+      if (!writeRecords(records)) {
+        return {
+          ok: false,
+          errors: [
+            {
+              field: null,
+              code: 'STORAGE_WRITE_FAILED',
+              message: ERROR_MESSAGES.STORAGE_WRITE_FAILED,
+            },
+          ],
+        };
+      }
       return { ok: true, record };
     },
 
     remove(id) {
-      const records = readRecords();
-      const index = records.findIndex((record) => record && record.id === id);
+      const records = [...readRecords()];
+      const index = records.findIndex((record) => record.id === id);
       if (index === -1) {
         return false;
       }
       records.splice(index, 1);
-      writeRecords(records);
-      return true;
+      return writeRecords(records);
     },
   };
 }

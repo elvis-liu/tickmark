@@ -176,6 +176,31 @@ describe('records-repo', () => {
     assert.ok(warnings.length > 0);
   });
 
+  test('records 内含畸形条目时丢弃畸形项、保留合法项并告警', () => {
+    const storage = createMemoryStorage();
+    const valid = {
+      id: 'ok-1',
+      systolic: 120,
+      diastolic: 80,
+      heartRate: 72,
+      measuredAt: 1000,
+      note: '',
+      createdAt: 1,
+    };
+    storage.set(STORAGE_KEY, {
+      version: STORAGE_VERSION,
+      records: [null, { id: 'broken' }, valid, [1]],
+    });
+    const repo = createRecordsRepo(storage);
+
+    let list;
+    const warnings = captureWarn(() => {
+      list = repo.list();
+    });
+    assert.deepEqual(list, [valid]);
+    assert.ok(warnings.length > 0);
+  });
+
   test('存储读取抛错时回落空数组并告警', () => {
     const storage = {
       get() {
@@ -191,6 +216,69 @@ describe('records-repo', () => {
     });
     assert.deepEqual(list, []);
     assert.ok(warnings.length > 0);
+  });
+
+  test('add 写入抛错时返回失败结果、告警且不修改已有数据', () => {
+    const existing = {
+      id: 'ok-1',
+      systolic: 120,
+      diastolic: 80,
+      heartRate: 72,
+      measuredAt: 1000,
+      note: '',
+      createdAt: 1,
+    };
+    const storedRecords = [existing];
+    const storage = {
+      get() {
+        return { version: STORAGE_VERSION, records: storedRecords };
+      },
+      set() {
+        throw new Error('quota exceeded');
+      },
+    };
+    const repo = createRecordsRepo(storage);
+
+    let result;
+    const warnings = captureWarn(() => {
+      result = repo.add(validInput({ measuredAt: 2000 }));
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.errors[0].code, 'STORAGE_WRITE_FAILED');
+    assert.ok(result.errors[0].message);
+    assert.ok(warnings.length > 0);
+    assert.deepEqual(storedRecords, [existing]);
+    assert.deepEqual(repo.list(), [existing]);
+  });
+
+  test('remove 写入抛错时返回 false、告警且不修改已有数据', () => {
+    const existing = {
+      id: 'ok-1',
+      systolic: 120,
+      diastolic: 80,
+      heartRate: 72,
+      measuredAt: 1000,
+      note: '',
+      createdAt: 1,
+    };
+    const storedRecords = [existing];
+    const storage = {
+      get() {
+        return { version: STORAGE_VERSION, records: storedRecords };
+      },
+      set() {
+        throw new Error('quota exceeded');
+      },
+    };
+    const repo = createRecordsRepo(storage);
+
+    let removed;
+    const warnings = captureWarn(() => {
+      removed = repo.remove('ok-1');
+    });
+    assert.equal(removed, false);
+    assert.ok(warnings.length > 0);
+    assert.deepEqual(storedRecords, [existing]);
   });
 
   test('写入的存储值使用版本化对象形状', () => {

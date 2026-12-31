@@ -47,7 +47,13 @@ Page({
         if (!res.confirm) {
           return;
         }
-        repo.remove(this.recordId);
+        if (!repo.remove(this.recordId)) {
+          wx.showToast({
+            title: '删除失败，请重试',
+            icon: 'none',
+          });
+          return;
+        }
         wx.navigateBack();
       },
     });

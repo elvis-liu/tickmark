@@ -6,7 +6,7 @@ function createWxStub(initialStorage, options) {
     });
   }
   const modalConfirm = Boolean(options && options.modalConfirm);
-  const calls = { navigateTo: [], navigateBack: [], showModal: [] };
+  const calls = { navigateTo: [], navigateBack: [], showModal: [], showToast: [] };
   return {
     store,
     calls,
@@ -30,6 +30,9 @@ function createWxStub(initialStorage, options) {
       if (modalOptions && typeof modalOptions.success === 'function') {
         modalOptions.success({ confirm: modalConfirm, cancel: !modalConfirm });
       }
+    },
+    showToast(toastOptions) {
+      calls.showToast.push(toastOptions);
     },
   };
 }

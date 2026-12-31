@@ -112,9 +112,18 @@ Page({
     };
     const result = repo.add(input);
     if (!result.ok) {
+      const errors = result.errors || [];
+      const fieldErrors = collectFieldErrors(errors);
       this.setData({
-        errors: collectFieldErrors(result.errors),
+        errors: fieldErrors,
       });
+      if (Object.keys(fieldErrors).length === 0) {
+        const storageError = errors.find((error) => error && error.message);
+        wx.showToast({
+          title: storageError ? storageError.message : '保存失败，请重试',
+          icon: 'none',
+        });
+      }
       return;
     }
     this.setData({ errors: {} });

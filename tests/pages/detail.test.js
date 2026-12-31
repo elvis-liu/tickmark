@@ -137,6 +137,24 @@ describe('详情页', () => {
     );
   });
 
+  test('删除写入失败时提示删除失败、不返回且记录保留', () => {
+    const wxStub = createWxStub(storageWith([makeRecord({ id: 'rec-1' })]), {
+      modalConfirm: true,
+    });
+    wxStub.setStorageSync = () => {
+      throw new Error('quota exceeded');
+    };
+    const page = openDetailPage(wxStub);
+    page.onLoad({ id: 'rec-1' });
+
+    page.onTapDelete();
+
+    assert.equal(wxStub.calls.navigateBack.length, 0);
+    assert.equal(wxStub.calls.showToast.length, 1);
+    assert.equal(wxStub.calls.showToast[0].title, '删除失败，请重试');
+    assert.equal(wxStub.store.get(STORAGE_KEY).records.length, 1);
+  });
+
   test('记录不存在时点击删除不弹确认框', () => {
     const wxStub = createWxStub(storageWith([makeRecord({ id: 'rec-1' })]));
     const page = openDetailPage(wxStub);

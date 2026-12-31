@@ -20,6 +20,7 @@ const ERROR_MESSAGES = {
   },
   DIASTOLIC_NOT_LESS_THAN_SYSTOLIC: '舒张压必须小于收缩压',
   NOTE_TOO_LONG: `备注不能超过 ${NOTE_MAX_LENGTH} 个字符`,
+  STORAGE_WRITE_FAILED: '保存失败，请重试',
   INVALID_MEASURED_AT: '测量时间无效',
 };
 
@@ -78,7 +79,7 @@ function validateRecord(input) {
   }
 
   const note = normalizeText(data.note);
-  if (note.length > NOTE_MAX_LENGTH) {
+  if (Array.from(note).length > NOTE_MAX_LENGTH) {
     errors.push({
       field: 'note',
       code: 'NOTE_TOO_LONG',
