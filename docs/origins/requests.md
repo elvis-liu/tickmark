@@ -16,7 +16,7 @@
 
 ### 明确 tickmark 产品定位与首批场景、设计文档
 - ID: O-002
-- Status: open
+- Status: analyzed（docs/scenarios/tickmark-product-positioning.md）
 - Source: 仓库现状（README.md 仅描述脚手架状态；docs/scenarios、docs/designs 为空）
 - Summary: docs/scenarios 与 docs/designs 目前无任何文档，需要明确 tickmark 要解决的问题、目标用户与首批使用场景，并形成对应设计文档，作为后续需求拆分与实现的依据。
 
