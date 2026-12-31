@@ -1,6 +1,6 @@
 # 架构说明
 
-本文档描述 tickmark 仓库的当前结构与文档组织方式。产品定位、场景与设计见 `docs/scenarios/` 与 `docs/designs/`。当前已完成 P0 工程脚手架（原生微信小程序骨架、领域与存储内核、单测与门禁）、P1 页面（列表页与详情页）、P2 新增记录页与 P3 详情页删除。
+本文档描述 tickmark 仓库的当前结构与文档组织方式。产品定位、场景与设计见 `docs/scenarios/` 与 `docs/designs/`。系统为原生微信小程序（`miniprogram/`）：领域逻辑与本地存储内核、列表页、新增记录页、详情页，配 Node 单测与 lint/test/build 门禁，数据仅保存在本机。
 
 ## 当前结构
 
@@ -116,4 +116,4 @@
 
 - 领域层 `miniprogram/domain/record.js` 为纯函数，可脱离小程序运行时在 Node 下单测。
 - 存储层 `miniprogram/storage/records-repo.js` 通过注入的 `{get, set}` 适配器读写单个版本化键 `tickmark:records:v1`，值为 `{version: 1, records}`；数据仅在本机，无网络与账号依赖。
-- 页面层 `miniprogram/pages/*` 负责交互与展示，按设计文档分阶段落地（已全部落地：列表页、详情页展示与删除、新增页）。
+- 页面层 `miniprogram/pages/*` 负责交互与展示：列表页、新增页、详情页（展示与删除）。
