@@ -99,4 +99,52 @@ describe('详情页', () => {
     assert.equal(unknownIdPage.data.found, false);
     assert.equal(unknownIdPage.data.record, null);
   });
+
+  test('点击删除弹出二次确认框，取消后记录保留且不返回', () => {
+    const wxStub = createWxStub(storageWith([makeRecord({ id: 'rec-1' })]), {
+      modalConfirm: false,
+    });
+    const page = openDetailPage(wxStub);
+    page.onLoad({ id: 'rec-1' });
+
+    page.onTapDelete();
+
+    assert.equal(wxStub.calls.showModal.length, 1);
+    assert.equal(wxStub.calls.showModal[0].title, '删除记录');
+    assert.equal(wxStub.calls.showModal[0].content, '删除后无法恢复，确认删除吗？');
+    assert.equal(wxStub.calls.navigateBack.length, 0);
+    assert.equal(wxStub.store.get(STORAGE_KEY).records.length, 1);
+  });
+
+  test('确认删除后移除记录并返回列表', () => {
+    const wxStub = createWxStub(
+      storageWith([
+        makeRecord({ id: 'rec-1' }),
+        makeRecord({ id: 'rec-2' }),
+      ]),
+      { modalConfirm: true },
+    );
+    const page = openDetailPage(wxStub);
+    page.onLoad({ id: 'rec-1' });
+
+    page.onTapDelete();
+
+    assert.equal(wxStub.calls.showModal.length, 1);
+    assert.equal(wxStub.calls.navigateBack.length, 1);
+    assert.deepEqual(
+      wxStub.store.get(STORAGE_KEY).records.map((record) => record.id),
+      ['rec-2'],
+    );
+  });
+
+  test('记录不存在时点击删除不弹确认框', () => {
+    const wxStub = createWxStub(storageWith([makeRecord({ id: 'rec-1' })]));
+    const page = openDetailPage(wxStub);
+    page.onLoad({ id: 'not-exist' });
+
+    page.onTapDelete();
+
+    assert.equal(wxStub.calls.showModal.length, 0);
+    assert.equal(wxStub.calls.navigateBack.length, 0);
+  });
 });

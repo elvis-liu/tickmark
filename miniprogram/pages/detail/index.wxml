@@ -24,4 +24,7 @@
       <text class="detail-note-text">{{record.note}}</text>
     </view>
   </view>
+  <view wx:if="{{found}}" class="bottom-bar">
+    <button class="delete-button" type="warn" bindtap="onTapDelete">删除记录</button>
+  </view>
 </view>

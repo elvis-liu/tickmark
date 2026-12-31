@@ -1,11 +1,12 @@
-function createWxStub(initialStorage) {
+function createWxStub(initialStorage, options) {
   const store = new Map();
   if (initialStorage) {
     Object.keys(initialStorage).forEach((key) => {
       store.set(key, initialStorage[key]);
     });
   }
-  const calls = { navigateTo: [], navigateBack: [] };
+  const modalConfirm = Boolean(options && options.modalConfirm);
+  const calls = { navigateTo: [], navigateBack: [], showModal: [] };
   return {
     store,
     calls,
@@ -23,6 +24,12 @@ function createWxStub(initialStorage) {
     },
     navigateBack(options) {
       calls.navigateBack.push(options);
+    },
+    showModal(modalOptions) {
+      calls.showModal.push(modalOptions);
+      if (modalOptions && typeof modalOptions.success === 'function') {
+        modalOptions.success({ confirm: modalConfirm, cancel: !modalConfirm });
+      }
     },
   };
 }

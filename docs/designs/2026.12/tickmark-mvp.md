@@ -2,7 +2,7 @@
 
 > 上游场景：[tickmark 产品定位与首批场景](../../scenarios/tickmark-product-positioning.md)（O-002）
 > 日期：2026-12-31
-> 状态：**P0 + P1 + P2 已落地（2026-12-31）；P3 待实施**（§8 待审核决策已于 2026-12-31 全部确认）
+> 状态：**P0–P3 已落地（2026-12-31）**（§8 待审核决策已于 2026-12-31 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -143,6 +143,11 @@
 > - 同一字段可能命中多条校验错误（如舒张压越界且不小于收缩压），页面按 `field` 聚合后将文案以「；」拼接，在该字段下方一次展示。
 > - 备注 `textarea` 的 `maxlength` 绑定 `domain/record.js::NOTE_MAX_LENGTH`（页面 data `noteMaxLength`），与校验层共用同一上限常量。
 
+> **P3 实施注记**：
+> - 删除按钮（`pages/detail/index.wxml`）仅在 `found` 时渲染，`onTapDelete` 在 `found=false` 时直接返回、不弹确认框（原设计未定义记录不存在分支下的删除行为）。
+> - `wx.showModal` 的确认回调只处理 `success` 中的 `confirm` 分支，取消 / 关闭均不调用 `repo.remove` 也不返回；确认后 `repo.remove(recordId)` 再 `wx.navigateBack()`，列表由既有 `onShow` 刷新。
+> - 删除流转（弹框文案、取消保留、确认移除并返回、记录不存在不弹框）通过 `tests/pages/detail.test.js` 的页面控制器单测覆盖，`tests/pages/page-harness.js` 的 `wx` stub 增加可配置确认 / 取消结果的 `showModal`；WXML 渲染与真机持久化、离线验收仍由 §6.3 手动验收 M7–M10 覆盖（WeChat DevTools / 真机，未在本次自动化环境中执行）。
+
 ### 5.6 模块结构与工程形态
 
 ```
@@ -155,7 +160,7 @@ miniprogram/
 └── pages/
     ├── list/index.{js,json,wxml,wxss}    # 列表页（P1 落地）
     ├── add/index.{js,json,wxml,wxss}     # 新增页（P2 落地）
-    └── detail/index.{js,json,wxml,wxss}  # 详情页（P1 展示，P3 增加删除）
+    └── detail/index.{js,json,wxml,wxss}  # 详情页（P1 展示，P3 删除）
 tests/
 ├── domain/record.test.js
 ├── storage/records-repo.test.js
@@ -200,8 +205,8 @@ eslint.config.js           # ESLint 配置（小程序 + Node 环境）
 | AC-8 | 备注可选与详情展示 | `record.test.js`（空备注规范化）、`records-repo.test.js`、`detail.test.js`（备注显隐） | M4 |
 | AC-9 | 列表倒序与四字段展示 | `record.test.js`（排序）、`records-repo.test.js`（list 有序）、`list.test.js`（倒序与展示格式） | M5 |
 | AC-10 | 查看记录详情 | `records-repo.test.js`（getById）、`detail.test.js`（字段展示与跳转参数） | M6 |
-| AC-11 | 删除取消保留 | `records-repo.test.js`（未调用 remove 即保留） | M7 |
-| AC-12 | 删除确认移除且重开不出现 | `records-repo.test.js`（remove 后 list 不含且持久化生效） | M8 |
+| AC-11 | 删除取消保留 | `records-repo.test.js`（未调用 remove 即保留）、`detail.test.js`（取消后记录保留不返回） | M7 |
+| AC-12 | 删除确认移除且重开不出现 | `records-repo.test.js`（remove 后 list 不含且持久化生效）、`detail.test.js`（确认后移除并返回） | M8 |
 | AC-13 | 本地持久化、重开顺序不变 | `records-repo.test.js`（同一底层存储新建仓储实例读回） | M8、M9 |
 | AC-14 | 无账号、离线可用 | —（代码无网络调用，可静态审查） | M10 |
 
@@ -221,7 +226,7 @@ eslint.config.js           # ESLint 配置（小程序 + Node 环境）
   - 持久化：用同一内存存储实例新建仓储后读回内容与顺序一致；
   - 容错：空存储返回 `[]`、损坏 JSON / 形状不符返回 `[]` 且不抛错。
   - 不标慢用例；全部毫秒级。
-- `tests/pages/list.test.js` / `tests/pages/detail.test.js` / `tests/pages/add.test.js`（约 21 例）：stub 全局 `Page` / `wx` 后加载页面模块，覆盖列表 `onShow` 刷新与倒序摘要、空状态标记、点击跳转参数、详情字段与备注显隐、记录不存在分支，以及新增页默认测量时间、修改时间、四类校验错误的字段内联展示、保存成功跳转（`wx.navigateBack`）。
+- `tests/pages/list.test.js` / `tests/pages/detail.test.js` / `tests/pages/add.test.js`（约 24 例）：stub 全局 `Page` / `wx` 后加载页面模块，覆盖列表 `onShow` 刷新与倒序摘要、空状态标记、点击跳转参数、详情字段与备注显隐、记录不存在分支、删除二次确认（取消保留 / 确认移除并返回），以及新增页默认测量时间、修改时间、四类校验错误的字段内联展示、保存成功跳转（`wx.navigateBack`）。
 
 WXML 渲染与视觉交互不纳入自动化（无 `miniprogram-automator` 工具链），由 §6.3 手动验收覆盖。
 
@@ -260,7 +265,7 @@ WXML 渲染与视觉交互不纳入自动化（无 `miniprogram-automator` 工�
 - [x] **P2** ✅ (deps: P1) — 新增记录页：表单、默认测量时间与可修改、四类校验错误内联展示、保存并回列表。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M2、M3、M4。（**2026-12-31 完成**）
   - Mandatory checklist:
     - [x] 落地 `pages/add/index` 并在 `miniprogram/app.json` 注册路由，使列表页「记录血压 / 新增记录」入口跳转可用（P1 已接线）— 已于 `miniprogram/pages/add/index.{js,json,wxml,wxss}` 落地并在 `miniprogram/app.json` 注册，`tests/pages/add.test.js` 覆盖。
-- [ ] **P3** (deps: P2) — 详情页删除：删除按钮 + `wx.showModal` 二次确认、确认后移除并刷新列表；真机持久化与离线验收。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M7、M8、M9、M10。
+- [x] **P3** ✅ (deps: P2) — 详情页删除：删除按钮 + `wx.showModal` 二次确认、确认后移除并刷新列表；真机持久化与离线验收。Validation: `npm run lint`、`npm run test`、`npm run build` 通过；手动验收 M7、M8、M9、M10。（**2026-12-31 完成**，M7–M10 手动验收待 WeChat DevTools / 真机执行）
   - Mandatory checklist:
     - [x] Resolve §8.7（删除入口位置）— 已决策：详情页删除按钮（2026-12-31）。
 
