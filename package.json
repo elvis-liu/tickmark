@@ -1,0 +1,15 @@
+{
+  "name": "tickmark",
+  "version": "0.1.0",
+  "private": true,
+  "description": "tickmark 血压记录微信小程序",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test",
+    "build": "node scripts/check-project.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0"
+  }
+}

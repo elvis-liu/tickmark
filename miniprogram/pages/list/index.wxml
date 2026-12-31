@@ -1,0 +1,20 @@
+<view class="page">
+  <view wx:if="{{isEmpty}}" class="empty-state">
+    <text class="empty-hint">还没有血压记录</text>
+    <button class="primary-button" type="primary" bindtap="onTapAdd">记录血压</button>
+  </view>
+  <view wx:else class="record-list">
+    <view
+      wx:for="{{records}}"
+      wx:key="id"
+      class="record-item"
+      data-id="{{item.id}}"
+      bindtap="onTapRecord"
+    >
+      <text class="record-summary">{{item.summary}}</text>
+    </view>
+  </view>
+  <view wx:if="{{!isEmpty}}" class="bottom-bar">
+    <button class="primary-button" type="primary" bindtap="onTapAdd">新增记录</button>
+  </view>
+</view>
