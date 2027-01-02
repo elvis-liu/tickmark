@@ -1,5 +1,6 @@
 # origins 队列与文档契约的 CI 自动校验设计
 
+> **Reviewed**: 2027-01-02 — see [ci-origins-docs-contract-validation-review.md](ci-origins-docs-contract-validation-review.md) (design + implementation review pass; do not re-review).
 > 上游场景：[origins 队列与文档契约的 CI 自动校验](../../scenarios/ci-origins-docs-contract-validation.md)（O-004）
 > 日期：2027-01-02
 > 状态：**P0–P1 已落地（2027-01-02）；P1 仓库前置配置与真机 GitHub 验收待仓库所有者完成**（§8 待审核决策已于 2027-01-02 全部确认）
@@ -97,7 +98,7 @@
 `.cortana/docs.yaml:8-11` 已声明 `research → docs/research` 与 `adr → docs/adr`，但两个目录在仓库中不存在，导致 `docs validate` 失败。按场景 §4「基线合规」：不修改 `.cortana/docs.yaml`（只读契约基线），也不要求写入调研 / 决策内容，只需让目录实际存在并被版本库跟踪。
 
 - 新增 `docs/research/.gitkeep`、`docs/adr/.gitkeep`（空文件）。
-- docs CLI 的遍历只把 `.md` 文件计为文档（`agent_runner.mechanisms.docs` 的 `walk_category` 只收集 `.md`），因此 `.gitkeep` 不会出现在 `docs list` 输出，两个分类的 `doc_count` 保持 0、`state` 变为 `ok`。
+- docs CLI 的遍历只把 `.md` 文件计为文档（`agent_runner.mechanisms.docs` 的 `walk_category` 只收集 `.md`），因此 `.gitkeep` 不会出现在 `docs list` 输出，两个分类的 `doc_count` 保持 0、`state` 为 `empty`（合法空分类，仅有 `.md` 文档的分类才为 `ok`）。
 - 验收口径：P0 落地后 `python3 -m agent_runner.mechanisms.docs validate` 输出 `OK: 5 categories`（退出码 0）。
 
 占位形式为 `.gitkeep`（§8.3 已决策）。
