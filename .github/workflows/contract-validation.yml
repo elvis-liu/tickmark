@@ -1,0 +1,48 @@
+name: contract-validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-validate:
+    name: contract-validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checkout platform mechanism source (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: elvis-liu/cortana
+          ref: f6065a37c0d7f866422296dc1ce92dcf5c8ae8b2
+          path: .platform-agent-runner
+          sparse-checkout: agent-runner/src/agent_runner
+          token: ${{ secrets.CORTANA_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Install mechanism dependencies
+        run: python3 -m pip install --disable-pip-version-check "pydantic==2.14.4" "PyYAML==6.0.5" "jsonschema==4.26.0"
+
+      - name: Validate origins pool
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.platform-agent-runner/agent-runner/src
+        run: python3 -m agent_runner.mechanisms.origins validate
+
+      - name: Validate docs categories
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.platform-agent-runner/agent-runner/src
+        run: python3 -m agent_runner.mechanisms.docs validate

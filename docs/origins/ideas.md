@@ -10,6 +10,6 @@
 
 ### 为 origins 队列与文档契约增加 CI 自动校验
 - ID: O-004
-- Status: open
+- Status: done（design: docs/designs/2027.01/ci-origins-docs-contract-validation.md；链分支 chain/6b38d37e13f2a9d8a54f2703 全部 chain-commit 待链尾 PR 入库）
 - Source: 仓库现状（.cortana/origins.yaml 声明五类队列；CLAUDE.md 将 .cortana/ 视为只读契约基线）
 - Summary: 在引入 CI 后自动执行 origins validate 与文档分类校验，让新增需求条目格式、ID 唯一性与契约一致性不依赖本地手动检查。

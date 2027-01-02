@@ -49,6 +49,8 @@
 - 首次使用先安装开发依赖：`npm install`（运行时不依赖任何 npm 包，`devDependencies` 仅 ESLint）。
 - 可用命令：`npm run lint`（ESLint）、`npm run test`（`node --test`）、`npm run build`（`node scripts/check-project.js` 静态结构校验）。
 - 门禁：`sh scripts/gate-incremental.sh`（增量，当前与全量等价）、`sh scripts/gate-full.sh`（契约检查 + lint + test + build）。
+- CI：`.github/workflows/contract-validation.yml` 在每次 `push` 与 `pull_request` 时运行平台校验 `python3 -m agent_runner.mechanisms.origins validate` 与 `python3 -m agent_runner.mechanisms.docs validate`（固定 SHA 检出平台机制源并注入 `PYTHONPATH`）；`main` 必需检查 `contract-validate` 承载合并阻断。
+- 本地复现 CI 判定：直接运行上述两条平台命令（需环境已安装 `agent_runner`，例如 Cortana connector 运行环境）；本地门禁脚本不调用这两条平台校验。
 - 验证遵循「先跑窄范围测试，再跑受影响范围」：开发时先跑对应测试文件（如 `node --test tests/domain/record.test.js`），收尾再跑完整门禁。
 - 提交前用 `git status`、`git diff` 自查变更范围，确保不包含无关改动。
 

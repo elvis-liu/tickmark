@@ -17,6 +17,9 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 ├── LICENSE                   # MIT 许可证
 ├── .gitignore                # Node.js 通用忽略规则
 ├── CLAUDE.md                 # 协作与开发约定
+├── .github/
+│   └── workflows/
+│       └── contract-validation.yml # CI：origins 与文档契约校验
 ├── package.json              # lint / test / build 脚本与 ESLint 开发依赖
 ├── eslint.config.js          # ESLint 配置
 ├── project.config.json       # 小程序工程配置（miniprogramRoot: miniprogram/）
@@ -29,6 +32,9 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 │       ├── add/              # 新增记录页
 │       └── detail/           # 详情页
 ├── tests/
+│   ├── ci/                   # CI 静态契约测试（workflow 与文档分类基线）
+│   │   ├── workflow-contract.test.js
+│   │   └── docs-baseline.test.js
 │   ├── domain/record.test.js
 │   ├── storage/records-repo.test.js
 │   └── pages/                # 页面控制器测试（stub Page / wx）
@@ -62,6 +68,13 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 - `npm run test` — Node 内置测试运行器（`node --test`，零测试依赖）
 - `npm run build` — 静态结构校验（`node scripts/check-project.js`）
 - `sh scripts/gate-incremental.sh` / `sh scripts/gate-full.sh` — 门禁：契约检查 + lint + test + build
+
+### CI 校验
+
+- 工作流 `.github/workflows/contract-validation.yml` 在每次 `push` 与 `pull_request` 时自动运行两条平台校验命令：`python3 -m agent_runner.mechanisms.origins validate` 与 `python3 -m agent_runner.mechanisms.docs validate`（从仓库根目录执行）。
+- 工作流固定 SHA 检出平台机制源 `elvis-liu/cortana` 的 `agent-runner/src/agent_runner`，通过 `PYTHONPATH` 导入；校验失败时 job 失败、`contract-validate` 检查变红。
+- `main` 分支保护 / 规则集将 `contract-validate` 设为必需检查，检查未通过时无法合并该 PR。
+- 本地复现需要环境中已安装 `agent_runner`（如 Cortana connector 运行环境）；本地门禁脚本不调用这两条平台命令。
 
 ## 文档
 
