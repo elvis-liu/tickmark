@@ -8,6 +8,9 @@
 .
 ├── README.md                 # 项目简介、目录结构与构建/测试说明
 ├── CLAUDE.md                 # 协作与开发约定
+├── .github/
+│   └── workflows/
+│       └── contract-validation.yml # CI：origins 与文档契约校验
 ├── LICENSE                   # MIT 许可证
 ├── .gitignore                # Node.js 通用忽略规则
 ├── package.json              # lint / test / build 脚本与 ESLint 开发依赖
@@ -22,6 +25,9 @@
 │       ├── add/              # 新增记录页
 │       └── detail/           # 详情页
 ├── tests/
+│   ├── ci/                   # CI 静态契约测试
+│   │   ├── workflow-contract.test.js
+│   │   └── docs-baseline.test.js
 │   ├── domain/record.test.js
 │   ├── storage/records-repo.test.js
 │   └── pages/                # 页面控制器测试（stub Page / wx）
@@ -71,7 +77,7 @@
 
 ### `tests/` 自动化测试
 
-使用 Node 内置 `node --test`，零测试依赖：`tests/domain/record.test.js` 覆盖校验、规范化、排序与格式化；`tests/storage/records-repo.test.js` 覆盖增删查、持久化与损坏容错；`tests/pages/` 通过 stub 全局 `Page` / `wx` 覆盖列表页、新增页与详情页的页面控制器逻辑。
+使用 Node 内置 `node --test`，零测试依赖：`tests/domain/record.test.js` 覆盖校验、规范化、排序与格式化；`tests/storage/records-repo.test.js` 覆盖增删查、持久化与损坏容错；`tests/pages/` 通过 stub 全局 `Page` / `wx` 覆盖列表页、新增页与详情页的页面控制器逻辑；`tests/ci/` 静态断言 `contract-validation` workflow 配置契约（触发事件、固定 SHA 检出平台源、两条校验命令、最小权限与并发）及 `.cortana/docs.yaml` 声明的分类目录存在性。
 
 ### `scripts/` 门禁与校验
 
@@ -80,6 +86,14 @@
 | `check-project.js` | `npm run build`：校验 `app.json` 声明的页面四件套、JSON 合法性与关键文件齐全 |
 | `gate-full.sh` | 全量门禁：契约基线检查 + `npm run lint` + `npm run test` + `npm run build` |
 | `gate-incremental.sh` | 增量门禁，当前与 `gate-full` 等价 |
+
+本地门禁脚本不调用平台的 origins / docs 校验；CI 校验由 `.github/workflows/` 承担。
+
+### `.github/workflows/` CI 校验
+
+| 路径 | 职责 |
+| --- | --- |
+| `contract-validation.yml` | GitHub Actions 工作流：`push` / `pull_request` 触发，固定 SHA 检出平台机制源 `elvis-liu/cortana`（`agent-runner/src/agent_runner`），注入 `PYTHONPATH` 后执行 `python3 -m agent_runner.mechanisms.origins validate` 与 `python3 -m agent_runner.mechanisms.docs validate`；`main` 分支保护 / 规则集将 `contract-validate` 设为必需检查以阻断违规合并 |
 
 ### `docs/` 文档目录
 

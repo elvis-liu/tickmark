@@ -2,7 +2,7 @@
 
 > 上游场景：[origins 队列与文档契约的 CI 自动校验](../../scenarios/ci-origins-docs-contract-validation.md)（O-004）
 > 日期：2027-01-02
-> 状态：**P0 已落地（2027-01-02）；P1 待实施**（§8 待审核决策已于 2027-01-02 全部确认）
+> 状态：**P0–P1 已落地（2027-01-02）；P1 仓库前置配置与真机 GitHub 验收待仓库所有者完成**（§8 待审核决策已于 2027-01-02 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -81,7 +81,7 @@
   uses: actions/checkout@v4
   with:
     repository: elvis-liu/cortana
-    ref: <PINNED_CORTANA_SHA>          # 40 位 commit SHA，实施时取当时 main 的最新提交并在此处写死
+    ref: f6065a37c0d7f866422296dc1ce92dcf5c8ae8b2          # 40 位 commit SHA，实施时取当时 main 的最新提交并在此处写死
     path: .platform-agent-runner
     sparse-checkout: agent-runner/src/agent_runner
     token: ${{ secrets.CORTANA_READ_TOKEN }}
@@ -167,14 +167,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: elvis-liu/cortana
-          ref: <PINNED_CORTANA_SHA>
+          ref: f6065a37c0d7f866422296dc1ce92dcf5c8ae8b2
           path: .platform-agent-runner
           sparse-checkout: agent-runner/src/agent_runner
           token: ${{ secrets.CORTANA_READ_TOKEN }}
           persist-credentials: false
 
       - name: Install mechanism dependencies
-        run: python3 -m pip install --disable-pip-version-check "pydantic>=2.6,<3" "PyYAML>=6.0" "jsonschema>=4.0"
+        run: python3 -m pip install --disable-pip-version-check "pydantic==2.14.4" "PyYAML==6.0.5" "jsonschema==4.26.0"
 
       - name: Validate origins pool
         env:
@@ -189,9 +189,11 @@ jobs:
 
 实现约束：
 
-- `ref` 写 40 位 commit SHA，不写分支或 tag；依赖版本在实施时固定为当前可用版本并写死在命令里。
+- `ref` 写 40 位 commit SHA，不写分支或 tag；依赖版本在实施时固定为当前可用版本并写死在命令里。2027-01-02 实施时固定 `ref: f6065a37c0d7f866422296dc1ce92dcf5c8ae8b2`（`elvis-liu/cortana` 当时 `main` 最新提交）。
 - 两个校验 step 分开，失败时在 Actions 页面能直接区分 origins 失败与 docs 失败。
 - 不传 `--base-ref`（平台的 ID 跳号增量规则）：场景只要求条目格式合规与 ID 全局唯一，维持默认 `validate` 的判定面（见 §10 Deferred notes）。
+
+> **P1 实施注记**：机制依赖按本节实施约束固定为精确版本（`pydantic==2.14.4`、`PyYAML==6.0.5`、`jsonschema==4.26.0`），而非原骨架的区间声明（`pydantic>=2.6,<3` 等）；三者均为 2027-01-02 的 PyPI 最新版本，已在干净 venv + 固定 SHA 的平台源下验证两条校验命令通过（`origins` 输出 `OK: 6 items valid`；`docs` 输出 `OK: 5 categories`）。升级依赖与升级平台源 SHA 同为显式改动。
 
 仓库文档同步（P1 内完成，遵循 CLAUDE.md「仓库结构变化时同步更新 README / CLAUDE.md / 架构文档」）：
 
@@ -215,6 +217,8 @@ jobs:
 - **未验证假设**：仓库所有者已授予或能够配置 `CORTANA_READ_TOKEN` 与 `main` 必需检查（本设计无法在仓库内自证，列入 P1 mandatory checklist 与 §6.3 手动验收）。
 - **平台机制件依赖漂移**：只安装导入所需的最小依赖（`pydantic` / `PyYAML` / `jsonschema`）；若平台侧未来在机制件导入链上新增第三方依赖，固定 SHA 的 CI 会在升级 bump 时暴露并在同一 PR 补齐依赖。
 
+> **P1 实施注记**：P1 的代码、测试与仓库文档同步已落地（`sh scripts/gate-full.sh` 通过；固定 SHA 平台源 + 精确版本依赖在干净 venv 下运行两条校验命令通过），但两项仓库外部前置未在链内完成：2027-01-02 核实 tickmark 仓库 Actions 已启用（`actions/permissions` 为 `enabled=true`），但 `actions/secrets` 为空——`CORTANA_READ_TOKEN` 需仓库所有者创建只读 `elvis-liu/cortana` 的 token 后写入；`main` 分支保护 / 必需检查 `contract-validate` 与 §6.3 M1–M7 真机验收同样需仓库所有者推送分支 / PR 才能执行。secret 配置前，工作流对任何推送与 PR 都会因检出私有平台源失败而变红（fail-closed），因此需在链尾合并前由仓库所有者完成该项（下方 §7 P1 mandatory checklist 保留相应未勾选项）。
+
 ## 6. 测试设计
 
 ### 6.1 AC ↔ 测试映射
@@ -233,7 +237,7 @@ jobs:
 
 宿主声明 `test: npm run test`（`node --test`，零依赖，自动发现 `tests/` 下 `*.test.js`），新测试沿用该车道与写法（`node:test` + `node:assert/strict`）：
 
-- `tests/ci/workflow-contract.test.js`（新增，约 10 例，毫秒级）：读取 `.github/workflows/contract-validation.yml` 纯文本做静态断言（不引入 YAML 解析依赖）——
+- `tests/ci/workflow-contract.test.js`（新增，11 例，毫秒级）：读取 `.github/workflows/contract-validation.yml` 纯文本做静态断言（不引入 YAML 解析依赖）——
   - 文件存在且非空；
   - `on:` 同时声明 `push` 与 `pull_request`；
   - 包含 `python3 -m agent_runner.mechanisms.origins validate` 与 `python3 -m agent_runner.mechanisms.docs validate` 两条命令；
@@ -242,8 +246,9 @@ jobs:
   - 使用 `secrets.CORTANA_READ_TOKEN` 且 `persist-credentials: false`；
   - 不使用 `pull_request_target`；
   - 配置了 `concurrency` 且 `cancel-in-progress: true`；
-  - 两个校验 step 分别存在（失败可归因）。
-- `tests/ci/docs-baseline.test.js`（新增，约 6 例，毫秒级）：
+  - 两个校验 step 分别存在（失败可归因）；
+  - 单个 job 名为 `contract-validate`（与 `main` 必需检查名对应）；机制依赖固定为精确版本。
+- `tests/ci/docs-baseline.test.js`（新增，7 例，毫秒级）：
   - 从 `.cortana/docs.yaml` 文本提取每个 `path:`，断言仓库内对应目录存在且为目录（当前修复对象 `docs/research`、`docs/adr` 即由此覆盖）；
   - 断言 `docs/research/.gitkeep` 与 `docs/adr/.gitkeep` 存在（占位文件被跟踪的本地表征）。
 
@@ -272,13 +277,13 @@ jobs:
 - [x] **P0** ✅ — 基线合规：新增 `docs/research/.gitkeep`、`docs/adr/.gitkeep`，使已声明的分类目录实际存在并被版本库跟踪。Validation: `python3 -m agent_runner.mechanisms.docs validate` 输出 `OK: 5 categories`（退出码 0）；`python3 -m agent_runner.mechanisms.origins validate` 仍通过；`sh scripts/gate-full.sh` 通过。（**2027-01-02 完成**）
   - Mandatory checklist:
     - [x] Resolve §8.3（缺失分类目录占位文件形式）— 已决策：`.gitkeep`（2027-01-02）。
-- [ ] **P1** (deps: P0) — 托管 CI 校验与文档同步：新增 `.github/workflows/contract-validation.yml`（`push` + `pull_request` 触发，固定 SHA 检出平台机制源，执行 `origins validate` 与 `docs validate`）；新增 `tests/ci/workflow-contract.test.js`、`tests/ci/docs-baseline.test.js`；同步 README.md / CLAUDE.md / docs/architecture/architecture.md。Validation: `sh scripts/gate-full.sh` 通过；推送分支后 GitHub Actions `contract-validation` 运行成功；按 §6.3 M4–M6 在临时分支构造违规验证失败与阻断，M7 验证通过时合并放行。
+- [x] **P1** ✅ (deps: P0) — 托管 CI 校验与文档同步：新增 `.github/workflows/contract-validation.yml`（`push` + `pull_request` 触发，固定 SHA 检出平台机制源，执行 `origins validate` 与 `docs validate`）；新增 `tests/ci/workflow-contract.test.js`、`tests/ci/docs-baseline.test.js`；同步 README.md / CLAUDE.md / docs/architecture/architecture.md。Validation: `sh scripts/gate-full.sh` 通过；推送分支后 GitHub Actions `contract-validation` 运行成功；按 §6.3 M4–M6 在临时分支构造违规验证失败与阻断，M7 验证通过时合并放行。（**2027-01-02 实现完成**；`sh scripts/gate-full.sh` 通过，两条平台校验命令在固定 SHA 平台源 + 精确版本依赖下本地复现通过；真实 GitHub 运行与 M1–M7 验收待下方两项外部前置完成后勾选）
   - Mandatory checklist:
     - [x] Resolve §8.1（CI 获取平台校验入口的方式）— 已决策：固定 SHA 检出平台源（2027-01-02）。
     - [x] Resolve §8.2（合并阻断的承载方式）— 已决策：分支保护/规则集设为必需检查（2027-01-02）；为 `main` 配置必需检查 `contract-validate` 并验证 AC-3 / AC-4 / AC-5 / AC-7 属实施步骤。
     - [x] Resolve §8.4（触发事件范围）— 已决策：全量触发（push + pull_request）（2027-01-02）。
-    - [ ] 按 §8.1 决策准备仓库前置配置：在 tickmark 仓库 Actions secrets 配置 `CORTANA_READ_TOKEN`（只读 `elvis-liu/cortana`），确认 Actions 已启用。
-    - [ ] 在真实 GitHub 上执行 §6.3 M1–M7 手动验收并记录结果（AC-1 至 AC-7）。
+    - [ ] 按 §8.1 决策准备仓库前置配置：在 tickmark 仓库 Actions secrets 配置 `CORTANA_READ_TOKEN`（只读 `elvis-liu/cortana`），确认 Actions 已启用。— **外部阻塞**：2027-01-02 核实 Actions 已启用（`enabled=true`），但 `actions/secrets` 为空，`CORTANA_READ_TOKEN` 需仓库所有者创建只读 token 后写入，链内无此凭据。
+    - [ ] 在真实 GitHub 上执行 §6.3 M1–M7 手动验收并记录结果（AC-1 至 AC-7）。— **外部阻塞**：需推送分支 / 建 PR / 在临时分支构造 M4–M6 违规并配置 `main` 必需检查，依赖仓库所有者窗口与上一项 secret。
 
 ## 8. 待审核决策
 
