@@ -15,7 +15,7 @@ tickmark 是一款面向非技术个人用户的微信小程序血压记录工�
 .
 ├── README.md                 # 项目说明（本文件）
 ├── LICENSE                   # MIT 许可证
-├── .gitignore                # Node.js 通用忽略规则
+├── .gitignore                # 仅忽略实际工具链本地产物（node_modules/、project.private.config.json）
 ├── CLAUDE.md                 # 协作与开发约定
 ├── package.json              # lint / test / build 脚本与 ESLint 开发依赖
 ├── eslint.config.js          # ESLint 配置

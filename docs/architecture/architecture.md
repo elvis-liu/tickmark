@@ -9,7 +9,7 @@
 ├── README.md                 # 项目简介、目录结构与构建/测试说明
 ├── CLAUDE.md                 # 协作与开发约定
 ├── LICENSE                   # MIT 许可证
-├── .gitignore                # Node.js 通用忽略规则
+├── .gitignore                # 仅忽略实际工具链本地产物（node_modules/、project.private.config.json）
 ├── package.json              # lint / test / build 脚本与 ESLint 开发依赖
 ├── eslint.config.js          # ESLint 配置（小程序 + Node 环境）
 ├── project.config.json       # 小程序工程配置（miniprogramRoot: miniprogram/）
