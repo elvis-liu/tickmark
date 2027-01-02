@@ -2,7 +2,7 @@
 
 > 上游场景：[origins 队列与文档契约的 CI 自动校验](../../scenarios/ci-origins-docs-contract-validation.md)（O-004）
 > 日期：2027-01-02
-> 状态：已定稿（2027-01-02 待审核决策已全部确认），待实施
+> 状态：**P0 已落地（2027-01-02）；P1 待实施**（§8 待审核决策已于 2027-01-02 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -269,7 +269,7 @@ jobs:
 
 阶段按序落地，每个阶段一个 PR，独立可合并。完成一个阶段将 `- [ ]` 改为 `- [x]` 并追加完成标记。
 
-- [ ] **P0** — 基线合规：新增 `docs/research/.gitkeep`、`docs/adr/.gitkeep`，使已声明的分类目录实际存在并被版本库跟踪。Validation: `python3 -m agent_runner.mechanisms.docs validate` 输出 `OK: 5 categories`（退出码 0）；`python3 -m agent_runner.mechanisms.origins validate` 仍通过；`sh scripts/gate-full.sh` 通过。
+- [x] **P0** ✅ — 基线合规：新增 `docs/research/.gitkeep`、`docs/adr/.gitkeep`，使已声明的分类目录实际存在并被版本库跟踪。Validation: `python3 -m agent_runner.mechanisms.docs validate` 输出 `OK: 5 categories`（退出码 0）；`python3 -m agent_runner.mechanisms.origins validate` 仍通过；`sh scripts/gate-full.sh` 通过。（**2027-01-02 完成**）
   - Mandatory checklist:
     - [x] Resolve §8.3（缺失分类目录占位文件形式）— 已决策：`.gitkeep`（2027-01-02）。
 - [ ] **P1** (deps: P0) — 托管 CI 校验与文档同步：新增 `.github/workflows/contract-validation.yml`（`push` + `pull_request` 触发，固定 SHA 检出平台机制源，执行 `origins validate` 与 `docs validate`）；新增 `tests/ci/workflow-contract.test.js`、`tests/ci/docs-baseline.test.js`；同步 README.md / CLAUDE.md / docs/architecture/architecture.md。Validation: `sh scripts/gate-full.sh` 通过；推送分支后 GitHub Actions `contract-validation` 运行成功；按 §6.3 M4–M6 在临时分支构造违规验证失败与阻断，M7 验证通过时合并放行。
