@@ -2,7 +2,7 @@
 
 > 上游场景：[核对并收敛 .gitignore 中的 Node.js 占位规则](../../scenarios/gitignore-nodejs-rules-convergence.md)（O-005，来源 `docs/origins/tech-debt.md`）
 > 日期：2027-01-02
-> 状态：设计稿（§8 待审核决策已于 2027-01-02 全部确认）
+> 状态：**P0 已落地（2027-01-02）**（§8 待审核决策已于 2027-01-02 全部确认）
 
 ## 1. 概述与需求溯源
 
@@ -22,7 +22,7 @@
 
 - 逐条核对现有 157 行规则，删除全部对应未使用工具或本仓库不会在本地产生文件的占位规则及其分节注释（AC-4、AC-5）。
 - 保留 `node_modules/`，并补齐微信开发者工具在仓库根目录生成的本地私有配置 `project.private.config.json` 的忽略规则（AC-1、AC-3）。
-- 保证当前全部已跟踪文件（92 个，见 §5.5）不被任何规则匹配，Git 跟踪状态不变（AC-2）。
+- 保证当前全部已跟踪文件（93 个，见 §5.5）不被任何规则匹配，Git 跟踪状态不变（AC-2）。
 - 同步 `README.md` 与 `docs/architecture/architecture.md` 中对 `.gitignore` 的描述，使其与实际收敛后的作用一致（AC-6）。
 
 ### 2.2 非目标（摘要，详见 §9）
@@ -146,9 +146,11 @@ node_modules/
 
 ### 5.5 受控文件边界核对
 
-- 当前 `git ls-files` 共 92 个已跟踪文件，收敛后两条规则均不匹配其中任何文件：`node_modules/` 是目录模式，仓库中不存在已跟踪的 `node_modules` 路径；`/project.private.config.json` 与受版本控制的 `project.config.json` 文件名不同，精确无交集。
+- 当前 `git ls-files` 共 93 个已跟踪文件（设计定稿时 92 个，本设计文档提交后 +1），收敛后两条规则均不匹配其中任何文件：`node_modules/` 是目录模式，仓库中不存在已跟踪的 `node_modules` 路径；`/project.private.config.json` 与受版本控制的 `project.config.json` 文件名不同，精确无交集。
 - 场景 §4 列出的受控路径（`miniprogram/`、`tests/`、`scripts/`、`docs/`、`.cortana/`、`.claude/`、`package.json`、`package-lock.json`、`project.config.json`、`eslint.config.js`、`README.md`、`CLAUDE.md` 等）全部保持不被忽略（AC-2）。
 - 当前工作树 `git status` 中的未跟踪目录 `.cortana/state/` 是平台运行时生成的状态目录（不在 `git ls-files` 中，不属于仓库工具链产物）；场景 §4 明确不忽略、不调整平台与协作契约目录，本次不为其添加规则，也不删除。收敛后 `git status` 仍可能显示该目录，与 AC-1 / AC-2 无关。
+
+> **P0 实施注记**：落地时 `git ls-files` 为 93 个已跟踪文件（设计定稿时 92 个，本设计文档提交后 +1）；`git ls-files -z | xargs -0 git check-ignore --no-index -v` 仍无输出，AC-2 结论不变，§2.1 与本节计数已同步为 93。
 
 ### 5.6 横切约束核对
 
@@ -215,11 +217,13 @@ sh scripts/gate-full.sh
 | M5 | 文档描述一致 | 查阅 `README.md:18` 与 `docs/architecture/architecture.md:12`，描述与收敛结果一致且不再出现「Node.js 通用忽略规则」 | AC-6 | manual | human |
 | M6 | 门禁回归 | 执行 `sh scripts/gate-full.sh` → lint / test / build 全部通过 | 回归 | manual | human |
 
+> **P0 实施注记**：M1–M6 已在终端本地执行并通过（`npm install` 后 `git check-ignore -v node_modules/` 命中 `.gitignore:2`、`git status --porcelain` 无 `node_modules`；全部已跟踪文件 `--no-index` 核对输出为空；`project.private.config.json` 命中 `.gitignore:5`、`project.config.json` 不被忽略且仍被跟踪；未使用工具关键词检索与「通用忽略规则」检索均无输出；`sh scripts/gate-incremental.sh`（与 `gate-full` 等价）全绿，lint / test 74 项 / build 通过）。M3 按 §6.3 允许的方式用 `touch project.private.config.json` 模拟生成并验证后删除，未真实启动微信开发者工具。
+
 ## 7. 分阶段实施计划
 
 阶段按序落地；每个阶段一个 PR。完成一个阶段将 `- [ ]` 改为 `- [x]` 并追加完成标记（日期与可选 PR 链接）。
 
-- [ ] **P0** — 将 `.gitignore` 收敛为仅含当前实际工具链依据的两条规则（`node_modules/`、`/project.private.config.json`）及中文注释，并同步更新 `README.md` 与 `docs/architecture/architecture.md` 对 `.gitignore` 的描述。Validation: `git ls-files -z | xargs -0 git check-ignore --no-index -v` 无输出；`git check-ignore -v node_modules/ project.private.config.json` 两条均命中；`git check-ignore --no-index -v project.config.json` 无输出；`git status --porcelain` 不含 `node_modules/` 与 `project.private.config.json`；`sh scripts/gate-full.sh` 通过；手动验收 M1–M6。
+- [x] **P0** ✅ — 将 `.gitignore` 收敛为仅含当前实际工具链依据的两条规则（`node_modules/`、`/project.private.config.json`）及中文注释，并同步更新 `README.md` 与 `docs/architecture/architecture.md` 对 `.gitignore` 的描述。Validation: `git ls-files -z | xargs -0 git check-ignore --no-index -v` 无输出；`git check-ignore -v node_modules/ project.private.config.json` 两条均命中；`git check-ignore --no-index -v project.config.json` 无输出；`git status --porcelain` 不含 `node_modules/` 与 `project.private.config.json`；`sh scripts/gate-full.sh` 通过；手动验收 M1–M6。（**2027-01-02 完成**）
   - Mandatory checklist:
     - [x] Resolve §8.1（收敛口径）— 已决策：严格最小（仅实际产物）（2027-01-02）。
     - [x] Resolve §8.2（`project.private.config.json` 匹配范围）— 已决策：根目录锚定（2027-01-02）。
