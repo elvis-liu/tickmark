@@ -1,5 +1,6 @@
 # 核对并收敛 .gitignore 中的 Node.js 占位规则 — 设计
 
+> **Reviewed**: 2027-01-02 — see [gitignore-nodejs-rules-convergence-review.md](gitignore-nodejs-rules-convergence-review.md) (design + implementation review pass; do not re-review).
 > 上游场景：[核对并收敛 .gitignore 中的 Node.js 占位规则](../../scenarios/gitignore-nodejs-rules-convergence.md)（O-005，来源 `docs/origins/tech-debt.md`）
 > 日期：2027-01-02
 > 状态：**P0 已落地（2027-01-02）**（§8 待审核决策已于 2027-01-02 全部确认）
